@@ -31,6 +31,7 @@
 #include "../cpu/lazyflags.h"
 
 FPU_rec fpu;
+FPU_Reg fpu_regs_memcpy[9];
 
 void FPU_FLDCW(PhysPt addr)
 {

@@ -497,6 +497,10 @@ typedef struct {
 constexpr double X87_TRIG_ARG_LIMIT = 0x1p63; // 2^63
 
 extern FPU_rec fpu;
+// FILD/FISTP qword's exact 64-bit integers beside fpu.regs. One array for every
+// core that includes fpu_instructions.h: with a copy per file, FISTP in one core
+// reads what FILD left in another's and falls back to the double, losing low bits.
+extern FPU_Reg fpu_regs_memcpy[9];
 
 // TOP = macro for use in C/C++ for top of FPU stack
 // FPUSW = macro for the entire FPU status word for use in dynamic core

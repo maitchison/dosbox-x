@@ -32,9 +32,8 @@ static inline void mem_writeq(PhysPt addr,uint64_t v) {
 	mem_writed(addr+4ul,(uint32_t)(v >> (uint64_t)32ul));
 }
 
-// Local "shadow" register file to store bit-perfect 64-bit integers.
-// Declared static to keep the change local to this file.
-static FPU_Reg fpu_regs_memcpy[9];
+// The "shadow" register file for bit-perfect 64-bit integers is fpu_regs_memcpy
+// (fpu.h): one copy, because the dynrec core includes this file too.
 
 static void FPU_FINIT(void) {
 	unsigned int i;
