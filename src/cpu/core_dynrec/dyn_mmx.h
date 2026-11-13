@@ -10,6 +10,8 @@ static INLINE uint32_t fury_readd(PhysPt a) { uint32_t v = 0; if (mem_readd_chec
 static INLINE void fury_writed(PhysPt a, uint32_t v) { if (mem_writed_checked(a, v)) fury_mmx_fault = 1; }
 
 static Bitu fury_mmx_60(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg *dest = lookupRMregMM[rm];
 		MMX_reg src;
@@ -27,10 +29,13 @@ static Bitu fury_mmx_60(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->ub.b2 = dest->ub.b1;
 		dest->ub.b1 = src.ub.b0;
 		dest->ub.b0 = dest->ub.b0;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_61(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg *dest = lookupRMregMM[rm];
 		MMX_reg src;
@@ -44,10 +49,13 @@ static Bitu fury_mmx_61(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->uw.w2 = dest->uw.w1;
 		dest->uw.w1 = src.uw.w0;
 		dest->uw.w0 = dest->uw.w0;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_62(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -58,10 +66,13 @@ static Bitu fury_mmx_62(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 			src.q = fury_readq(eaa);
 		}
 		dest->ud.d1 = src.ud.d0;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_63(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -79,10 +90,13 @@ static Bitu fury_mmx_63(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->sb.b5 = SaturateWordSToByteS(src.sw.w1);
 		dest->sb.b6 = SaturateWordSToByteS(src.sw.w2);
 		dest->sb.b7 = SaturateWordSToByteS(src.sw.w3);
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_64(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -100,10 +114,13 @@ static Bitu fury_mmx_64(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->ub.b5 = dest->sb.b5>src.sb.b5?0xff:0;
 		dest->ub.b6 = dest->sb.b6>src.sb.b6?0xff:0;
 		dest->ub.b7 = dest->sb.b7>src.sb.b7?0xff:0;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_65(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -117,10 +134,13 @@ static Bitu fury_mmx_65(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->uw.w1 = dest->sw.w1>src.sw.w1?0xffff:0;
 		dest->uw.w2 = dest->sw.w2>src.sw.w2?0xffff:0;
 		dest->uw.w3 = dest->sw.w3>src.sw.w3?0xffff:0;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_66(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -132,10 +152,13 @@ static Bitu fury_mmx_66(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		}
 		dest->ud.d0 = dest->sd.d0>src.sd.d0?0xffffffff:0;
 		dest->ud.d1 = dest->sd.d1>src.sd.d1?0xffffffff:0;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_67(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -153,10 +176,13 @@ static Bitu fury_mmx_67(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->ub.b5 = SaturateWordSToByteU(src.sw.w1);
 		dest->ub.b6 = SaturateWordSToByteU(src.sw.w2);
 		dest->ub.b7 = SaturateWordSToByteU(src.sw.w3);
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_68(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -174,10 +200,13 @@ static Bitu fury_mmx_68(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->ub.b5 = src.ub.b6;
 		dest->ub.b6 = dest->ub.b7;
 		dest->ub.b7 = src.ub.b7;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_69(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -191,10 +220,13 @@ static Bitu fury_mmx_69(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->uw.w1 = src.uw.w2;
 		dest->uw.w2 = dest->uw.w3;
 		dest->uw.w3 = src.uw.w3;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_6a(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -206,10 +238,13 @@ static Bitu fury_mmx_6a(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		}
 		dest->ud.d0 = dest->ud.d1;
 		dest->ud.d1 = src.ud.d1;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_6b(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -223,10 +258,13 @@ static Bitu fury_mmx_6b(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->sw.w1 = SaturateDwordSToWordS(dest->sd.d1);
 		dest->sw.w2 = SaturateDwordSToWordS(src.sd.d0);
 		dest->sw.w3 = SaturateDwordSToWordS(src.sd.d1);
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_6e(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* rmrq=lookupRMregMM[rm];
 		if (rm>=0xc0) {
@@ -238,10 +276,13 @@ static Bitu fury_mmx_6e(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 			rmrq->ud.d0=fury_readd(eaa);
 			rmrq->ud.d1=0;
 		}
+		rmrq->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_6f(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		if (rm>=0xc0) {
@@ -251,10 +292,13 @@ static Bitu fury_mmx_6f(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 			
 			dest->q=fury_readq(eaa);
 		}
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_71(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		uint8_t op=(rm>>3)&7;
 		uint8_t shift=(uint8_t)imm;
@@ -268,6 +312,7 @@ static Bitu fury_mmx_71(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 					dest->uw.w2 <<= shift;
 					dest->uw.w3 <<= shift;
 				}
+				dest->fpu.e = 0xFFFF;
 				break;
 			case 0x02: /*PSRLW*/
 				if (shift > 15) dest->q = 0;
@@ -277,6 +322,7 @@ static Bitu fury_mmx_71(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 					dest->uw.w2 >>= shift;
 					dest->uw.w3 >>= shift;
 				}
+				dest->fpu.e = 0xFFFF;
 				break;
 			case 0x04: /*PSRAW*/
 				if (shift > 15) {
@@ -290,6 +336,7 @@ static Bitu fury_mmx_71(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 					dest->sw.w2 >>= (int16_t)shift;
 					dest->sw.w3 >>= (int16_t)shift;
 				}
+				dest->fpu.e = 0xFFFF;
 				break;
 			default:
 				return 0;
@@ -298,6 +345,8 @@ static Bitu fury_mmx_71(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 	}
 
 static Bitu fury_mmx_72(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		uint8_t op=(rm>>3)&7;
 		uint8_t shift=(uint8_t)imm;
@@ -309,6 +358,7 @@ static Bitu fury_mmx_72(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 					dest->ud.d0 <<= shift;
 					dest->ud.d1 <<= shift;
 				}
+				dest->fpu.e = 0xFFFF;
 				break;
 			case 0x02: /*PSRLD*/
 				if (shift > 31) dest->q = 0;
@@ -316,6 +366,7 @@ static Bitu fury_mmx_72(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 					dest->ud.d0 >>= shift;
 					dest->ud.d1 >>= shift;
 				}
+				dest->fpu.e = 0xFFFF;
 				break;
 			case 0x04: /*PSRAD*/
 				if (shift > 31) { 
@@ -325,6 +376,7 @@ static Bitu fury_mmx_72(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 					dest->sd.d0 >>= (int32_t)shift;
 					dest->sd.d1 >>= (int32_t)shift;
 				}
+				dest->fpu.e = 0xFFFF;
 				break;
 			default:
 				return 0;
@@ -333,6 +385,8 @@ static Bitu fury_mmx_72(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 	}
 
 static Bitu fury_mmx_73(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		uint8_t op=(rm>>3)&7;
 		uint8_t shift=(uint8_t)imm;
@@ -341,10 +395,12 @@ static Bitu fury_mmx_73(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 			case 0x06: /*PSLLQ*/
 				if (shift > 63) dest->q = 0;
 				else dest->q <<= (uint64_t)shift;
+				dest->fpu.e = 0xFFFF;
 				break;
 			case 0x02: /*PSRLQ*/
 				if (shift > 63) dest->q = 0;
 				else dest->q >>= (uint64_t)shift;
+				dest->fpu.e = 0xFFFF;
 				break;
 			default:
 				return 0;
@@ -353,6 +409,8 @@ static Bitu fury_mmx_73(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 	}
 
 static Bitu fury_mmx_74(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -370,10 +428,13 @@ static Bitu fury_mmx_74(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->ub.b5 = dest->ub.b5==src.ub.b5?0xff:0;
 		dest->ub.b6 = dest->ub.b6==src.ub.b6?0xff:0;
 		dest->ub.b7 = dest->ub.b7==src.ub.b7?0xff:0;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_75(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -387,10 +448,13 @@ static Bitu fury_mmx_75(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->uw.w1 = dest->uw.w1==src.uw.w1?0xffff:0;
 		dest->uw.w2 = dest->uw.w2==src.uw.w2?0xffff:0;
 		dest->uw.w3 = dest->uw.w3==src.uw.w3?0xffff:0;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_76(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -402,16 +466,20 @@ static Bitu fury_mmx_76(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		}
 		dest->ud.d0 = dest->ud.d0==src.ud.d0?0xffffffff:0;
 		dest->ud.d1 = dest->ud.d1==src.ud.d1?0xffffffff:0;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_77(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
 		setFPUTagEmpty();
 		fpu.sw.top = 0;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_7e(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* rmrq=lookupRMregMM[rm];
 		if (rm>=0xc0) {
@@ -425,6 +493,8 @@ static Bitu fury_mmx_7e(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 	}
 
 static Bitu fury_mmx_7f(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		if (rm>=0xc0) {
@@ -438,6 +508,8 @@ static Bitu fury_mmx_7f(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 	}
 
 static Bitu fury_mmx_d1(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -454,10 +526,13 @@ static Bitu fury_mmx_d1(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 			dest->uw.w2 >>= src.ub.b0;
 			dest->uw.w3 >>= src.ub.b0;
 		}
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_d2(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -472,10 +547,13 @@ static Bitu fury_mmx_d2(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 			dest->ud.d0 >>= src.ub.b0;
 			dest->ud.d1 >>= src.ub.b0;
 		}
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_d3(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -487,10 +565,13 @@ static Bitu fury_mmx_d3(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		}
 		if (src.q > 63) dest->q = 0;
 		else dest->q >>= (uint64_t)src.ub.b0;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_d5(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -500,18 +581,17 @@ static Bitu fury_mmx_d5(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 			
 			src.q = fury_readq(eaa);
 		}
-		int32_t product0 = (uint32_t)dest->sw.w0 * (uint32_t)src.sw.w0;
-		int32_t product1 = (uint32_t)dest->sw.w1 * (uint32_t)src.sw.w1;
-		int32_t product2 = (uint32_t)dest->sw.w2 * (uint32_t)src.sw.w2;
-		int32_t product3 = (uint32_t)dest->sw.w3 * (uint32_t)src.sw.w3;
-		dest->sw.w0 = product0;
-		dest->sw.w1 = product1;
-		dest->sw.w2 = product2;
-		dest->sw.w3 = product3;
+		dest->sw.w0 *= src.sw.w0;
+		dest->sw.w1 *= src.sw.w1;
+		dest->sw.w2 *= src.sw.w2;
+		dest->sw.w3 *= src.sw.w3;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_d8(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -532,10 +612,13 @@ static Bitu fury_mmx_d8(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		result.ub.b6 = SaturateWordSToByteU((int16_t)dest->ub.b6 - (int16_t)src.ub.b6);
 		result.ub.b7 = SaturateWordSToByteU((int16_t)dest->ub.b7 - (int16_t)src.ub.b7);
 		dest->q = result.q;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_d9(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -552,10 +635,13 @@ static Bitu fury_mmx_d9(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		result.uw.w2 = SaturateDwordSToWordU((int32_t)dest->uw.w2 - (int32_t)src.uw.w2);
 		result.uw.w3 = SaturateDwordSToWordU((int32_t)dest->uw.w3 - (int32_t)src.uw.w3);
 		dest->q = result.q;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_db(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		if (rm>=0xc0) {
@@ -565,10 +651,13 @@ static Bitu fury_mmx_db(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 			
 			dest->q &= fury_readq(eaa);
 		}
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_dc(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -586,10 +675,13 @@ static Bitu fury_mmx_dc(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->ub.b5 = SaturateWordSToByteU((int16_t)dest->ub.b5+(int16_t)src.ub.b5);
 		dest->ub.b6 = SaturateWordSToByteU((int16_t)dest->ub.b6+(int16_t)src.ub.b6);
 		dest->ub.b7 = SaturateWordSToByteU((int16_t)dest->ub.b7+(int16_t)src.ub.b7);
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_dd(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -603,10 +695,13 @@ static Bitu fury_mmx_dd(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->uw.w1 = SaturateDwordSToWordU((int32_t)dest->uw.w1+(int32_t)src.uw.w1);
 		dest->uw.w2 = SaturateDwordSToWordU((int32_t)dest->uw.w2+(int32_t)src.uw.w2);
 		dest->uw.w3 = SaturateDwordSToWordU((int32_t)dest->uw.w3+(int32_t)src.uw.w3);
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_df(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		if (rm>=0xc0) {
@@ -616,10 +711,13 @@ static Bitu fury_mmx_df(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 			
 			dest->q = ~dest->q & fury_readq(eaa);
 		}
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_e1(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -640,10 +738,13 @@ static Bitu fury_mmx_e1(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 			dest->sw.w2 >>= (int16_t)src.ub.b0;
 			dest->sw.w3 >>= (int16_t)src.ub.b0;
 		}
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_e2(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -660,10 +761,13 @@ static Bitu fury_mmx_e2(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 			dest->ud.d0 >>= (int32_t)src.ub.b0;
 			dest->ud.d1 >>= (int32_t)src.ub.b0;
 		}
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_e5(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -673,18 +777,21 @@ static Bitu fury_mmx_e5(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 			
 			src.q = fury_readq(eaa);
 		}
-		int32_t product0 = (int32_t)dest->sw.w0 * (int32_t)src.sw.w0;
-		int32_t product1 = (int32_t)dest->sw.w1 * (int32_t)src.sw.w1;
-		int32_t product2 = (int32_t)dest->sw.w2 * (int32_t)src.sw.w2;
-		int32_t product3 = (int32_t)dest->sw.w3 * (int32_t)src.sw.w3;
-		dest->uw.w0 = (uint16_t)(product0 >> 16);
-		dest->uw.w1 = (uint16_t)(product1 >> 16);
-		dest->uw.w2 = (uint16_t)(product2 >> 16);
-		dest->uw.w3 = (uint16_t)(product3 >> 16);
+		const int32_t product0 = (int32_t)dest->sw.w0 * (int32_t)src.sw.w0;
+		const int32_t product1 = (int32_t)dest->sw.w1 * (int32_t)src.sw.w1;
+		const int32_t product2 = (int32_t)dest->sw.w2 * (int32_t)src.sw.w2;
+		const int32_t product3 = (int32_t)dest->sw.w3 * (int32_t)src.sw.w3;
+		dest->sw.w0 = (int16_t)(product0 >> (int32_t)16);
+		dest->sw.w1 = (int16_t)(product1 >> (int32_t)16);
+		dest->sw.w2 = (int16_t)(product2 >> (int32_t)16);
+		dest->sw.w3 = (int16_t)(product3 >> (int32_t)16);
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_e8(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -702,10 +809,13 @@ static Bitu fury_mmx_e8(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->sb.b5 = SaturateWordSToByteS((int16_t)dest->sb.b5-(int16_t)src.sb.b5);
 		dest->sb.b6 = SaturateWordSToByteS((int16_t)dest->sb.b6-(int16_t)src.sb.b6);
 		dest->sb.b7 = SaturateWordSToByteS((int16_t)dest->sb.b7-(int16_t)src.sb.b7);
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_e9(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -719,10 +829,13 @@ static Bitu fury_mmx_e9(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->sw.w1 = SaturateDwordSToWordS((int32_t)dest->sw.w1-(int32_t)src.sw.w1);
 		dest->sw.w2 = SaturateDwordSToWordS((int32_t)dest->sw.w2-(int32_t)src.sw.w2);
 		dest->sw.w3 = SaturateDwordSToWordS((int32_t)dest->sw.w3-(int32_t)src.sw.w3);
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_eb(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		if (rm>=0xc0) {
@@ -732,10 +845,13 @@ static Bitu fury_mmx_eb(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 			
 			dest->q |= fury_readq(eaa);
 		}
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_ec(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -753,10 +869,13 @@ static Bitu fury_mmx_ec(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->sb.b5 = SaturateWordSToByteS((int16_t)dest->sb.b5+(int16_t)src.sb.b5);
 		dest->sb.b6 = SaturateWordSToByteS((int16_t)dest->sb.b6+(int16_t)src.sb.b6);
 		dest->sb.b7 = SaturateWordSToByteS((int16_t)dest->sb.b7+(int16_t)src.sb.b7);
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_ed(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -770,10 +889,13 @@ static Bitu fury_mmx_ed(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->sw.w1 = SaturateDwordSToWordS((int32_t)dest->sw.w1+(int32_t)src.sw.w1);
 		dest->sw.w2 = SaturateDwordSToWordS((int32_t)dest->sw.w2+(int32_t)src.sw.w2);
 		dest->sw.w3 = SaturateDwordSToWordS((int32_t)dest->sw.w3+(int32_t)src.sw.w3);
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_ef(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		if (rm>=0xc0) {
@@ -783,10 +905,13 @@ static Bitu fury_mmx_ef(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 			
 			dest->q ^= fury_readq(eaa);
 		}
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_f1(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -803,10 +928,13 @@ static Bitu fury_mmx_f1(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 			dest->uw.w2 <<= src.ub.b0;
 			dest->uw.w3 <<= src.ub.b0;
 		}
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_f2(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -821,10 +949,13 @@ static Bitu fury_mmx_f2(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 			dest->ud.d0 <<= src.ub.b0;
 			dest->ud.d1 <<= src.ub.b0;
 		}
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_f3(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -836,10 +967,13 @@ static Bitu fury_mmx_f3(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		}
 		if (src.q > 63) dest->q = 0;
 		else dest->q <<= (uint64_t)src.ub.b0;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_f5(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -863,10 +997,13 @@ static Bitu fury_mmx_f5(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 			int32_t product3 = (int32_t)dest->sw.w3 * (int32_t)src.sw.w3;
 			dest->sd.d1 = product2 + product3;
 		}
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_f8(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -884,10 +1021,13 @@ static Bitu fury_mmx_f8(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->ub.b5 -= src.ub.b5;
 		dest->ub.b6 -= src.ub.b6;
 		dest->ub.b7 -= src.ub.b7;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_f9(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -901,10 +1041,13 @@ static Bitu fury_mmx_f9(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->uw.w1 -= src.uw.w1;
 		dest->uw.w2 -= src.uw.w2;
 		dest->uw.w3 -= src.uw.w3;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_fa(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -916,10 +1059,13 @@ static Bitu fury_mmx_fa(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		}
 		dest->ud.d0 -= src.ud.d0;
 		dest->ud.d1 -= src.ud.d1;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_fc(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -937,10 +1083,13 @@ static Bitu fury_mmx_fc(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->ub.b5 += src.ub.b5;
 		dest->ub.b6 += src.ub.b6;
 		dest->ub.b7 += src.ub.b7;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_fd(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -954,10 +1103,13 @@ static Bitu fury_mmx_fd(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		dest->uw.w1 += src.uw.w1;
 		dest->uw.w2 += src.uw.w2;
 		dest->uw.w3 += src.uw.w3;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
 static Bitu fury_mmx_fe(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (void)imm; fury_mmx_fault = 0;
+		if (MMX_CoprocessorException()) return 1;
+		EnterMMX();
 		
 		MMX_reg* dest=lookupRMregMM[rm];
 		MMX_reg src;
@@ -969,9 +1121,13 @@ static Bitu fury_mmx_fe(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		}
 		dest->ud.d0 += src.ud.d0;
 		dest->ud.d1 += src.ud.d1;
+		dest->fpu.e = 0xFFFF;
 		return fury_mmx_fault;
 	}
 
+#if defined(FURY_MMX_INLINE)
+#include "dyn_mmx_wasm.h"
+#endif
 // the decoder side: the opcode is known at translate time, so call its helper
 // directly (rm, eaa, imm); the memory form checks the fault flag after
 static void dyn_mmx(Bitu op) {
@@ -1034,17 +1190,25 @@ static void dyn_mmx(Bitu op) {
 	if (op == 0x77) {
 		gen_load_param_imm(0, 0); gen_load_param_imm(0, 1); gen_load_param_imm(0, 2);
 		gen_call_function_setup(fn, 3);
+		dyn_check_exception(FC_RETOP);
 		return;
 	}
 	dyn_get_modrm();
 	Bitu modrm = (decode.modrm.mod<<6)|(decode.modrm.reg<<3)|decode.modrm.rm;
 	if (decode.modrm.mod == 3) {
 		Bitu imm = (op >= 0x71 && op <= 0x73) ? decode_fetchb() : 0;
+#if defined(FURY_MMX_INLINE)
+		if (wasm_mmx_register(op, modrm, imm)) return;
+#endif
 		gen_load_param_imm(modrm, 0); gen_load_param_imm(0, 1); gen_load_param_imm(imm, 2);
 		gen_call_function_setup(fn, 3);
+		dyn_check_exception(FC_RETOP);
 	} else {
 		dyn_fill_ea(FC_ADDR);
 		Bitu imm = (op >= 0x71 && op <= 0x73) ? decode_fetchb() : 0;
+#if defined(FURY_MMX_MEMORY)
+		if (wasm_mmx_memory(op, modrm, imm, fn)) { dyn_check_exception(FC_RETOP); return; }
+#endif
 		gen_load_param_imm(modrm, 0); gen_load_param_reg(FC_ADDR, 1); gen_load_param_imm(imm, 2);
 		gen_call_function_setup(fn, 3);
 		dyn_check_exception(FC_RETOP);
