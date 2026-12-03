@@ -286,6 +286,9 @@ int32_t             ticksDone;
 uint32_t            ticksScheduled;
 static bool ticksClockStarted = false;
 static uint32_t tickDebt = 0;
+#ifdef JSDOS_X
+static uint32_t ticksYielded = 0;
+#endif
 bool                ticksLocked;
 bool                mono_cga=false;
 bool                ignore_opcode_63 = true;
@@ -429,7 +432,10 @@ static Uint32 SDL_ticks_last = 0,SDL_ticks_next = 0;
 static Bitu Normal_Loop(void) {
 #ifdef JSDOS_X
 	client_tick();
+    // fury: a skippable yield waits on the page, not the CPU (see increaseticks)
+    const uint32_t yieldStart = GetTicks();
     asyncify_sleep(0);
+    ticksYielded += GetTicks() - yieldStart;
 #endif
     bool saved_allow = dosbox_allow_nonrecursive_page_fault;
     Bits ret;
@@ -597,6 +603,9 @@ void increaseticks() { //Make it return ticksRemain and set it in the function a
 #endif
         CPU_IODelayRemoved = 0;
         ticksAdded = ticksDone = ticksScheduled = 0;
+#ifdef JSDOS_X
+        ticksYielded = 0;
+#endif
     }
     if (GCC_UNLIKELY(ticksLocked)) {
         tickDebt = 0; // For Fast Forward Mode
@@ -607,6 +616,9 @@ void increaseticks() { //Make it return ticksRemain and set it in the function a
         ticksAdded = 0;
         ticksDone = 0;
         ticksScheduled = 0;
+#ifdef JSDOS_X
+        ticksYielded = 0;
+#endif
         return;
     }
     uint32_t ticksNew = GetTicks();
@@ -664,8 +676,16 @@ void increaseticks() { //Make it return ticksRemain and set it in the function a
     }
 
     ticksLast = ticksNew;
-    ticksDone += (int32_t)ticksRemain;
-    const uint32_t elapsedTicks = ticksRemain;
+#ifdef JSDOS_X
+    // fury: time spent in a skippable yield is the page's latency, not CPU load:
+    // the guest still catches it up, but the cycle estimate does not count it
+    const uint32_t yielded = std::min(ticksYielded, ticksRemain);
+    ticksYielded = 0;
+#else
+    const uint32_t yielded = 0;
+#endif
+    ticksDone += (int32_t)(ticksRemain - yielded);
+    const uint32_t elapsedTicks = ticksRemain - yielded;
     // Keep overdue ticks without charging them twice to the cycle estimator.
     constexpr uint32_t tickBatchMs = 5;
     if (emulator_speed == 100u) {
