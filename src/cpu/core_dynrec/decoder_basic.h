@@ -163,6 +163,10 @@ static bool MakeCodePage(Bitu lin_addr,CodePageHandlerDynRec * &cph) {
 	}
 	// find a free CodePage
 	if (!cache.free_pages) {
+#if defined(FURY_WASMJIT)
+		FuryClearWhy why(FJ_PAGE);
+		fury_page_recycles++;
+#endif
 		if (cache.used_pages!=decode.page.code) cache.used_pages->ClearRelease();
 		else {
 			// try another page to avoid clearing our source-crosspage

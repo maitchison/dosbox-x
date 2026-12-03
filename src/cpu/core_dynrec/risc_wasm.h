@@ -21,6 +21,8 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <vector>
+#include <algorithm>
+#include <utility>
 #include <type_traits>
 
 // capabilities: dead-flag call patching (a raw call is a fixed 16-byte
@@ -634,16 +636,76 @@ static uint32_t wasm_retries = 0;        // flushes because the browser refused 
 static void wasm_write_stats(void) {
 	FILE* f = fopen("jitstats.txt", "w");
 	if (!f) return;
-	fprintf(f, "made %u live %u peak %u released %u flushes %u retries %u cap %u\n",
+	// first..other: blocks translated, by what had cleared the address before
+	fprintf(f, "made %u live %u peak %u released %u flushes %u retries %u cap %u"
+		" first %u flush %u write %u page %u ring %u other %u recycles %u wraps %u\n",
 		(unsigned)wasm_blocks_made, (unsigned)wasm_live_modules, (unsigned)wasm_peak_live,
 		(unsigned)wasm_released_modules, (unsigned)wasm_flushes, (unsigned)wasm_retries,
-		(unsigned)FURY_JIT_MAX_LIVE);
+		(unsigned)FURY_JIT_MAX_LIVE,
+		(unsigned)fury_made_by[FJ_FIRST], (unsigned)fury_made_by[FJ_FLUSH], (unsigned)fury_made_by[FJ_WRITE],
+		(unsigned)fury_made_by[FJ_PAGE], (unsigned)fury_made_by[FJ_RING], (unsigned)fury_made_by[FJ_OTHER],
+		(unsigned)fury_page_recycles, (unsigned)fury_ring_wraps);
 	fclose(f);
 }
+
+// a block is about to be translated at this address: count it by what
+// cleared the last block there
+static void wasm_count_made(CodePageHandlerDynRec* page, uint32_t ip) {
+	auto it = fury_cleared_at.find((page->FuryPhysPage() << 12) | (ip & 4095));
+	fury_made_by[it == fury_cleared_at.end() ? FJ_FIRST : it->second]++;
+}
+
+static uint32_t fury_cold_steps = 0;     // short runs of the normal core for code not yet hot
+
+#if defined(FURY_JIT_COUNTERS)
+/* the counters build: one console line a second, FURYJIT key=value ...,
+   every count cumulative. made = first + flush + write + page + ring + other. */
+extern "C" double fury_jit_now(void);
+extern "C" void fury_jit_log(const char* line);
+static double wasm_compile_ms = 0;       // time inside the browser making modules
+static uint64_t wasm_module_bytes = 0;
+
+static void wasm_report(void) {
+	static double start = -1, next = 0;
+	static uint32_t lines = 0;
+	double now = fury_jit_now();
+	if (start < 0) start = now;
+	if (now < next) return;
+	next = now + 1000;
+	char line[768];
+	snprintf(line, sizeof(line),
+		"FURYJIT t=%u made=%u first=%u flush=%u write=%u page=%u ring=%u other=%u"
+		" live=%u peak=%u flushes=%u retries=%u cold=%u cms=%u bytes=%llu"
+		" cflush=%u cwrite=%u cpage=%u cring=%u cother=%u recycles=%u wraps=%u wpages=%u cap=%u hot=%u",
+		(unsigned)(now - start), (unsigned)wasm_blocks_made,
+		(unsigned)fury_made_by[FJ_FIRST], (unsigned)fury_made_by[FJ_FLUSH], (unsigned)fury_made_by[FJ_WRITE],
+		(unsigned)fury_made_by[FJ_PAGE], (unsigned)fury_made_by[FJ_RING], (unsigned)fury_made_by[FJ_OTHER],
+		(unsigned)wasm_live_modules, (unsigned)wasm_peak_live, (unsigned)wasm_flushes, (unsigned)wasm_retries,
+		(unsigned)fury_cold_steps, (unsigned)wasm_compile_ms, (unsigned long long)wasm_module_bytes,
+		(unsigned)fury_cleared_by[FJ_FLUSH], (unsigned)fury_cleared_by[FJ_WRITE], (unsigned)fury_cleared_by[FJ_PAGE],
+		(unsigned)fury_cleared_by[FJ_RING], (unsigned)fury_cleared_by[FJ_OTHER],
+		(unsigned)fury_page_recycles, (unsigned)fury_ring_wraps, (unsigned)fury_write_pages.size(),
+		(unsigned)FURY_JIT_MAX_LIVE, (unsigned)FURY_HOT_THRESHOLD);
+	fury_jit_log(line);
+	// every tenth line: the pages whose blocks writes clear most
+	if (++lines % 10 == 0 && !fury_write_pages.empty()) {
+		std::vector<std::pair<uint32_t, uint32_t>> top;   // count, page
+		for (auto& e : fury_write_pages) top.push_back({ e.second, e.first });
+		std::sort(top.begin(), top.end());
+		int n = snprintf(line, sizeof(line), "FURYJITW t=%u", (unsigned)(now - start));
+		for (size_t i = 0; i < 8 && i < top.size(); i++) {
+			auto& e = top[top.size() - 1 - i];
+			n += snprintf(line + n, sizeof(line) - (size_t)n, " %x=%u", (unsigned)e.second, (unsigned)e.first);
+		}
+		fury_jit_log(line);
+	}
+}
+#endif
 
 // clear every translated block but KEEP (the one being closed), which gives
 // their modules back; the cache re-translates whatever runs next
 static void wasm_flush_blocks(CacheBlockDynRec* keep) {
+	FuryClearWhy why(FJ_FLUSH);
 	for (CacheBlockDynRec* b = cache.block.first; b; b = b->cache.next)
 		if (b != keep && b->page.handler) b->Clear();
 	wasm_flushes++;
@@ -689,7 +751,14 @@ static uint32_t wasm_finalize(const uint8_t* start, const uint8_t* end) {
 	static uint32_t refuse_count = 0;
 	int idx = ++refuse_count % FURY_JIT_REFUSE_EVERY ? fury_jit_instantiate(m.b.data(), (int)m.b.size()) : 0;
 #else
+#if defined(FURY_JIT_COUNTERS)
+	double began = fury_jit_now();
+#endif
 	int idx = fury_jit_instantiate(m.b.data(), (int)m.b.size());
+#if defined(FURY_JIT_COUNTERS)
+	wasm_compile_ms += fury_jit_now() - began;
+	wasm_module_bytes += m.b.size();
+#endif
 #endif
 	if (!idx) {
 		// the browser's own ceiling came first (released modules are freed

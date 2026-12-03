@@ -128,6 +128,9 @@ static struct {
 } core_dynrec;
 
 
+#if defined(FURY_WASMJIT)
+#include <unordered_map>
+#endif
 #include "core_dynrec/cache.h"
 
 #define X86			0x01
@@ -152,6 +155,9 @@ static struct {
 #endif
 
 #if defined(FURY_WASMJIT)
+#ifndef FURY_HOT_THRESHOLD
+#define FURY_HOT_THRESHOLD 8     /* 1 = translate on first sight (no gate) */
+#endif
 #include "core_dynrec/risc_wasm.h"
 #elif C_TARGETCPU == X86_64
 #include "core_dynrec/risc_x64.h"
@@ -237,9 +243,6 @@ static bool paging_warning = true;
 #ifndef FURY_BLOCK_OPCODES
 #define FURY_BLOCK_OPCODES 32    /* 64 with CACHE_MAXSIZE*2 hung at boot, 2026-09-05 */
 #endif
-#ifndef FURY_HOT_THRESHOLD
-#define FURY_HOT_THRESHOLD 8     /* 1 = translate on first sight (no gate) */
-#endif
 #define FURY_COLD_STEP 32
 static struct { uint32_t key; uint32_t count; } fury_hot[65536];
 static INLINE bool fury_block_is_cold(uint32_t ip) {
@@ -251,6 +254,9 @@ static INLINE bool fury_block_is_cold(uint32_t ip) {
 #endif
 
 Bits CPU_Core_Dynrec_Run(void) {
+#if defined(FURY_JIT_COUNTERS)
+	{ static uint32_t calls = 0; if ((++calls & 255) == 0) wasm_report(); }
+#endif
     if (CPU_Cycles <= 0)
 	    return CBRET_NONE;
 
@@ -311,6 +317,7 @@ Bits CPU_Core_Dynrec_Run(void) {
 			/* fury: every translated block is a wasm module the browser has
 			   to compile; most blocks run a few times at most. Cold code
 			   goes to the normal core in short steps until it proves hot. */
+			fury_cold_steps++;
 			Bits step = CPU_Cycles < FURY_COLD_STEP ? CPU_Cycles : FURY_COLD_STEP;
 			CPU_CycleLeft += CPU_Cycles - step;
 			CPU_Cycles = step;
@@ -324,6 +331,7 @@ Bits CPU_Core_Dynrec_Run(void) {
 			if (!chandler->invalidation_map || (chandler->invalidation_map[ip_point&4095]<4)) {
 				// translate up to 32 instructions
 				#if defined(FURY_WASMJIT)
+				wasm_count_made(chandler,ip_point);
 				block=CreateCacheBlock(chandler,ip_point,FURY_BLOCK_OPCODES);
 #else
 				block=CreateCacheBlock(chandler,ip_point,32);
