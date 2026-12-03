@@ -458,6 +458,7 @@ extern "C" void fury_jit_release(int idx);
 #ifndef FURY_JIT_MAX_LIVE
 #define FURY_JIT_MAX_LIVE 12288
 #endif
+static uint32_t wasm_max_live = FURY_JIT_MAX_LIVE;    // the cap in force (wasm_configure)
 static uint32_t wasm_live_modules = 0;
 static uint32_t wasm_released_modules = 0;
 

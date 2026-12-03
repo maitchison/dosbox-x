@@ -641,7 +641,7 @@ static void wasm_write_stats(void) {
 		" first %u flush %u write %u page %u ring %u other %u recycles %u wraps %u\n",
 		(unsigned)wasm_blocks_made, (unsigned)wasm_live_modules, (unsigned)wasm_peak_live,
 		(unsigned)wasm_released_modules, (unsigned)wasm_flushes, (unsigned)wasm_retries,
-		(unsigned)FURY_JIT_MAX_LIVE,
+		(unsigned)wasm_max_live,
 		(unsigned)fury_made_by[FJ_FIRST], (unsigned)fury_made_by[FJ_FLUSH], (unsigned)fury_made_by[FJ_WRITE],
 		(unsigned)fury_made_by[FJ_PAGE], (unsigned)fury_made_by[FJ_RING], (unsigned)fury_made_by[FJ_OTHER],
 		(unsigned)fury_page_recycles, (unsigned)fury_ring_wraps);
@@ -656,6 +656,15 @@ static void wasm_count_made(CodePageHandlerDynRec* page, uint32_t ip) {
 }
 
 static uint32_t fury_cold_steps = 0;     // short runs of the normal core for code not yet hot
+
+/* the two numbers a test page may set before the emulator starts, as
+   globalThis.FURY_JIT = { cap: live modules, hot: visits before translating } */
+extern "C" int fury_jit_option(const char* name, int dflt);
+static uint32_t fury_hot_threshold = FURY_HOT_THRESHOLD;
+static void wasm_configure(void) {
+	wasm_max_live = (uint32_t)fury_jit_option("cap", FURY_JIT_MAX_LIVE);
+	fury_hot_threshold = (uint32_t)fury_jit_option("hot", FURY_HOT_THRESHOLD);
+}
 
 #if defined(FURY_JIT_COUNTERS)
 /* the counters build: one console line a second, FURYJIT key=value ...,
@@ -685,7 +694,7 @@ static void wasm_report(void) {
 		(unsigned)fury_cleared_by[FJ_FLUSH], (unsigned)fury_cleared_by[FJ_WRITE], (unsigned)fury_cleared_by[FJ_PAGE],
 		(unsigned)fury_cleared_by[FJ_RING], (unsigned)fury_cleared_by[FJ_OTHER],
 		(unsigned)fury_page_recycles, (unsigned)fury_ring_wraps, (unsigned)fury_write_pages.size(),
-		(unsigned)FURY_JIT_MAX_LIVE, (unsigned)FURY_HOT_THRESHOLD);
+		(unsigned)wasm_max_live, (unsigned)fury_hot_threshold);
 	fury_jit_log(line);
 	// every tenth line: the pages whose blocks writes clear most
 	if (++lines % 10 == 0 && !fury_write_pages.empty()) {
@@ -742,7 +751,7 @@ static uint32_t wasm_finalize(const uint8_t* start, const uint8_t* end) {
 	body.u8(W_END);
 	WasmBuf c; c.uleb(1); c.uleb((uint32_t)body.b.size()); c.bytes(body.b.data(), body.b.size());
 	m.section(10, c);
-	if (wasm_live_modules >= FURY_JIT_MAX_LIVE) {
+	if (wasm_live_modules >= wasm_max_live) {
 		wasm_flush_blocks(wasm_closing_block);
 		wasm_write_stats();
 	}

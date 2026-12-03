@@ -47,7 +47,11 @@
 
 #define CACHE_MAXSIZE	(4096*2)
 
+#if defined(FURY_WASMJIT) && defined(FURY_CACHE_MB)
+#define CACHE_TOTAL		(1024*1024*FURY_CACHE_MB)   /* fury: room for more live blocks than 8 MB holds */
+#else
 #define CACHE_TOTAL		(1024*1024*8)
+#endif
 #define CACHE_PAGES		(512)
 #define CACHE_BLOCKS	(128*1024)
 #define CACHE_ALIGN		(16)
@@ -248,12 +252,15 @@ static struct { uint32_t key; uint32_t count; } fury_hot[65536];
 static INLINE bool fury_block_is_cold(uint32_t ip) {
 	auto& e = fury_hot[(ip >> 1) & 65535];
 	if (e.key != ip) { e.key = ip; e.count = 1; return true; }
-	if (++e.count >= FURY_HOT_THRESHOLD) return false;
+	if (++e.count >= fury_hot_threshold) return false;
 	return true;
 }
 #endif
 
 Bits CPU_Core_Dynrec_Run(void) {
+#if defined(FURY_WASMJIT)
+	{ static bool configured = false; if (!configured) { configured = true; wasm_configure(); } }
+#endif
 #if defined(FURY_JIT_COUNTERS)
 	{ static uint32_t calls = 0; if ((++calls & 255) == 0) wasm_report(); }
 #endif
