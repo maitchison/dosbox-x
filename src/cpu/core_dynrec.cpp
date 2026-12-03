@@ -134,6 +134,7 @@ static struct {
 
 #if defined(FURY_WASMJIT)
 #include <unordered_map>
+#include <vector>
 #endif
 #include "core_dynrec/cache.h"
 
@@ -255,6 +256,14 @@ static INLINE bool fury_block_is_cold(uint32_t ip) {
 	if (++e.count >= fury_hot_threshold) return false;
 	return true;
 }
+// code with no function to run yet: a short run of the normal core
+static INLINE Bits fury_normal_step(void) {
+	Bits step = CPU_Cycles < FURY_COLD_STEP ? CPU_Cycles : FURY_COLD_STEP;
+	CPU_CycleLeft += CPU_Cycles - step;
+	CPU_Cycles = step;
+	dosbox_allow_nonrecursive_page_fault = true;
+	return CPU_Core_Normal_Run();
+}
 #endif
 
 Bits CPU_Core_Dynrec_Run(void) {
@@ -320,16 +329,18 @@ Bits CPU_Core_Dynrec_Run(void) {
 		// find correct Dynamic Block to run
 		CacheBlockDynRec * block=chandler->FindCacheBlock(ip_point&4095);
 #if defined(FURY_WASMJIT)
+		if (block && block->wasm_wait) {
+			/* fury: translated, and waiting to share a module with the
+			   blocks translated after it */
+			if (!wasm_waiting_block_met()) return fury_normal_step();
+			block=chandler->FindCacheBlock(ip_point&4095);
+		}
 		if (!block && fury_block_is_cold(ip_point)) {
-			/* fury: every translated block is a wasm module the browser has
-			   to compile; most blocks run a few times at most. Cold code
+			/* fury: every translated block is a wasm function the browser
+			   has to compile; most blocks run a few times at most. Cold code
 			   goes to the normal core in short steps until it proves hot. */
 			fury_cold_steps++;
-			Bits step = CPU_Cycles < FURY_COLD_STEP ? CPU_Cycles : FURY_COLD_STEP;
-			CPU_CycleLeft += CPU_Cycles - step;
-			CPU_Cycles = step;
-			dosbox_allow_nonrecursive_page_fault = true;
-			return CPU_Core_Normal_Run();
+			return fury_normal_step();
 		}
 #endif
 		if (!block) {

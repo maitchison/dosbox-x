@@ -60,7 +60,9 @@ public:
 	} link[2];	// maximum two links (conditional jumps)
 	CacheBlockDynRec * crossblock;
 #if defined(FURY_WASMJIT)
-	uint32_t wasm_idx;			// fury: table index of this block's wasm module, 0 for none
+	uint32_t wasm_idx;			// fury: table index of this block's wasm function, 0 for none
+	uint32_t wasm_wait;			// fury: 1 + its place among the blocks waiting for a module, 0 when not waiting
+	uint32_t wasm_batch;		// fury: the shared module its function is in, 0 for a module of its own
 #endif
 };
 
@@ -460,7 +462,18 @@ extern "C" void fury_jit_release(int idx);
 #endif
 static uint32_t wasm_max_live = FURY_JIT_MAX_LIVE;    // the cap in force (wasm_configure)
 static uint32_t wasm_live_modules = 0;
-static uint32_t wasm_released_modules = 0;
+static uint32_t wasm_live_blocks = 0;
+static uint32_t wasm_released_modules = 0;            // blocks that gave their function back
+
+/* A module costs the browser far more to make than a function in it does
+   (fury-j521l), so translated blocks wait and share one: a waiting block is
+   in the cache like any other, the normal core runs its code meanwhile, and
+   the module is made when enough are waiting or they have been met often. */
+struct WasmWaiting { CacheBlockDynRec* block; uint32_t off, len; };
+static std::vector<WasmWaiting> wasm_waiting;          // a cleared block leaves a nullptr
+static std::vector<uint8_t> wasm_waiting_code;         // their function bodies
+static std::vector<uint32_t> wasm_batch_blocks(1, 0);  // live blocks per shared module; [0] unused
+static std::vector<uint32_t> wasm_batch_free;          // ids to use again
 
 static std::unordered_map<uint32_t, uint8_t> fury_cleared_at;   // guest address -> why its block went
 static std::unordered_map<uint32_t, uint32_t> fury_write_pages; // guest page -> blocks cleared by writes
@@ -470,16 +483,31 @@ static uint32_t fury_page_recycles = 0;         // code pages cleared to make ro
 static uint32_t fury_ring_wraps = 0;            // times the code buffer started again from its front
 
 static void wasm_release_module(CacheBlockDynRec * block) {
-	if (!block->wasm_idx) return;
+	if (!block->wasm_idx && !block->wasm_wait) return;
 	fury_cleared_by[fury_clear_why]++;
 	if (block->page.handler) {
 		uint32_t page = block->page.handler->FuryPhysPage();
 		fury_cleared_at[(page << 12) | block->page.start] = fury_clear_why;
 		if (fury_clear_why == FJ_WRITE) fury_write_pages[page]++;
 	}
+	if (block->wasm_wait) {
+		// its module was never made: it only leaves the list
+		wasm_waiting[block->wasm_wait - 1].block = nullptr;
+		block->wasm_wait = 0;
+		return;
+	}
 	fury_jit_release((int)block->wasm_idx);
 	block->wasm_idx=0;
-	wasm_live_modules--;
+	if (!block->wasm_batch) wasm_live_modules--;
+	else {
+		// a shared module goes when its last block does
+		if (--wasm_batch_blocks[block->wasm_batch] == 0) {
+			wasm_batch_free.push_back(block->wasm_batch);
+			wasm_live_modules--;
+		}
+		block->wasm_batch = 0;
+	}
+	wasm_live_blocks--;
 	wasm_released_modules++;
 }
 #endif

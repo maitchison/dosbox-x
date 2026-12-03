@@ -628,10 +628,18 @@ struct WasmBuf {
 };
 }
 
+static void wasm_flush_blocks(CacheBlockDynRec* keep);
+
 // module counts, for jitstats.txt
 static uint32_t wasm_peak_live = 0;
 static uint32_t wasm_flushes = 0;        // every block cleared to stay under FURY_JIT_MAX_LIVE
 static uint32_t wasm_retries = 0;        // flushes because the browser refused a module
+static uint32_t wasm_modules_made = 0;
+
+static uint32_t wasm_batch_size = 0;      // blocks to a shared module; under 2, each block has its own
+static uint32_t wasm_batch_meets = 512;   // or the module is made once waiting blocks were met this often
+static uint32_t wasm_waiting_met = 0;
+static uint32_t wasm_stub_idx = 0;        // what a waiting block's xstart calls: back to the core
 
 static void wasm_write_stats(void) {
 	FILE* f = fopen("jitstats.txt", "w");
@@ -657,14 +665,7 @@ static void wasm_count_made(CodePageHandlerDynRec* page, uint32_t ip) {
 
 static uint32_t fury_cold_steps = 0;     // short runs of the normal core for code not yet hot
 
-/* the two numbers a test page may set before the emulator starts, as
-   globalThis.FURY_JIT = { cap: live modules, hot: visits before translating } */
-extern "C" int fury_jit_option(const char* name, int dflt);
 static uint32_t fury_hot_threshold = FURY_HOT_THRESHOLD;
-static void wasm_configure(void) {
-	wasm_max_live = (uint32_t)fury_jit_option("cap", FURY_JIT_MAX_LIVE);
-	fury_hot_threshold = (uint32_t)fury_jit_option("hot", FURY_HOT_THRESHOLD);
-}
 
 #if defined(FURY_JIT_COUNTERS)
 /* the counters build: one console line a second, FURYJIT key=value ...,
@@ -685,7 +686,8 @@ static void wasm_report(void) {
 	snprintf(line, sizeof(line),
 		"FURYJIT t=%u made=%u first=%u flush=%u write=%u page=%u ring=%u other=%u"
 		" live=%u peak=%u flushes=%u retries=%u cold=%u cms=%u bytes=%llu"
-		" cflush=%u cwrite=%u cpage=%u cring=%u cother=%u recycles=%u wraps=%u wpages=%u cap=%u hot=%u",
+		" cflush=%u cwrite=%u cpage=%u cring=%u cother=%u recycles=%u wraps=%u wpages=%u cap=%u hot=%u"
+		" mods=%u blocks=%u waiting=%u batch=%u",
 		(unsigned)(now - start), (unsigned)wasm_blocks_made,
 		(unsigned)fury_made_by[FJ_FIRST], (unsigned)fury_made_by[FJ_FLUSH], (unsigned)fury_made_by[FJ_WRITE],
 		(unsigned)fury_made_by[FJ_PAGE], (unsigned)fury_made_by[FJ_RING], (unsigned)fury_made_by[FJ_OTHER],
@@ -694,7 +696,8 @@ static void wasm_report(void) {
 		(unsigned)fury_cleared_by[FJ_FLUSH], (unsigned)fury_cleared_by[FJ_WRITE], (unsigned)fury_cleared_by[FJ_PAGE],
 		(unsigned)fury_cleared_by[FJ_RING], (unsigned)fury_cleared_by[FJ_OTHER],
 		(unsigned)fury_page_recycles, (unsigned)fury_ring_wraps, (unsigned)fury_write_pages.size(),
-		(unsigned)wasm_max_live, (unsigned)fury_hot_threshold);
+		(unsigned)wasm_max_live, (unsigned)fury_hot_threshold,
+		(unsigned)wasm_modules_made, (unsigned)wasm_live_blocks, (unsigned)wasm_waiting.size(), (unsigned)wasm_batch_size);
 	fury_jit_log(line);
 	// every tenth line: the pages whose blocks writes clear most
 	if (++lines % 10 == 0 && !fury_write_pages.empty()) {
@@ -720,10 +723,24 @@ static void wasm_flush_blocks(CacheBlockDynRec* keep) {
 	wasm_flushes++;
 }
 
-// wrap the instruction bytes [start,end) into a module and instantiate it;
-// returns the table index of the block function
-static uint32_t wasm_finalize(const uint8_t* start, const uint8_t* end) {
-	WasmBuf m;
+// one function of the code section: the locals and, around the block's
+// instruction bytes [start,end), the outer handler block
+static void wasm_function(WasmBuf& code, const uint8_t* start, const uint8_t* end) {
+	WasmBuf body;
+	body.uleb(1); body.uleb(WL_COUNT); body.u8(0x7f);           // locals: WL_COUNT x i32
+	body.u8(W_BLOCK); body.u8(W_BLOCKTYPE_VOID);                // the outer handler block
+	body.bytes(start, (size_t)(end - start));
+	if (!wasm_h_closed) body.u8(W_END);
+	if (wasm_handler_open) body.u8(W_END);
+	body.u8(W_UNREACHABLE);
+	body.u8(W_END);
+	code.uleb((uint32_t)body.b.size()); code.bytes(body.b.data(), body.b.size());
+}
+
+// the module around COUNT functions (CODE: wasm_function's output, one after
+// another): the one function of a module is exported as f, those of a shared
+// module as f0, f1, ...
+static void wasm_module(WasmBuf& m, const WasmBuf& code, uint32_t count, bool shared) {
 	m.u8(0); m.u8('a'); m.u8('s'); m.u8('m'); m.u8(1); m.u8(0); m.u8(0); m.u8(0);
 	WasmBuf t;
 	t.uleb(1 + 2 * (WASM_MAX_PARAMS + 1));
@@ -739,52 +756,144 @@ static uint32_t wasm_finalize(const uint8_t* start, const uint8_t* end) {
 	im.str("env"); im.str("memory"); im.u8(0x02); im.u8(0x00); im.uleb(0);
 	im.str("env"); im.str("table");  im.u8(0x01); im.u8(0x70); im.u8(0x00); im.uleb(0);
 	m.section(2, im);
-	WasmBuf f; f.uleb(1); f.uleb(0); m.section(3, f);
-	WasmBuf e; e.uleb(1); e.str("f"); e.u8(0x00); e.uleb(0); m.section(7, e);
-	WasmBuf body;
-	body.uleb(1); body.uleb(WL_COUNT); body.u8(0x7f);           // locals: WL_COUNT x i32
-	body.u8(W_BLOCK); body.u8(W_BLOCKTYPE_VOID);                // the outer handler block
-	body.bytes(start, (size_t)(end - start));
-	if (!wasm_h_closed) body.u8(W_END);
-	if (wasm_handler_open) body.u8(W_END);
-	body.u8(W_UNREACHABLE);
-	body.u8(W_END);
-	WasmBuf c; c.uleb(1); c.uleb((uint32_t)body.b.size()); c.bytes(body.b.data(), body.b.size());
-	m.section(10, c);
-	if (wasm_live_modules >= wasm_max_live) {
-		wasm_flush_blocks(wasm_closing_block);
-		wasm_write_stats();
+	WasmBuf f; f.uleb(count);
+	for (uint32_t i = 0; i < count; i++) f.uleb(0);
+	m.section(3, f);
+	WasmBuf e; e.uleb(count);
+	for (uint32_t i = 0; i < count; i++) {
+		char name[16];
+		if (shared) snprintf(name, sizeof(name), "f%u", (unsigned)i); else snprintf(name, sizeof(name), "f");
+		e.str(name); e.u8(0x00); e.uleb(i);
 	}
+	m.section(7, e);
+	WasmBuf c; c.uleb(count); c.bytes(code.b.data(), code.b.size());
+	m.section(10, c);
+}
+
+extern "C" int fury_jit_instantiate_batch(const uint8_t* bytes, int len, int count, uint32_t* idx);
+
+// the browser makes a module of these bytes; 0 when it refuses
+static int wasm_instantiate(const WasmBuf& m, uint32_t count, uint32_t* idx) {
 #if defined(FURY_JIT_REFUSE_EVERY)
 	// test knob: refuse every Nth module as a browser at its limit would
 	static uint32_t refuse_count = 0;
-	int idx = ++refuse_count % FURY_JIT_REFUSE_EVERY ? fury_jit_instantiate(m.b.data(), (int)m.b.size()) : 0;
-#else
+	if (++refuse_count % FURY_JIT_REFUSE_EVERY == 0) return 0;
+#endif
 #if defined(FURY_JIT_COUNTERS)
 	double began = fury_jit_now();
 #endif
-	int idx = fury_jit_instantiate(m.b.data(), (int)m.b.size());
+	int ok;
+	if (idx) ok = fury_jit_instantiate_batch(m.b.data(), (int)m.b.size(), (int)count, idx);
+	else ok = fury_jit_instantiate(m.b.data(), (int)m.b.size());
 #if defined(FURY_JIT_COUNTERS)
 	wasm_compile_ms += fury_jit_now() - began;
 	wasm_module_bytes += m.b.size();
 #endif
-#endif
+	return ok;
+}
+
+static void wasm_instantiate_failed(const WasmBuf& m) {
+	char msg[512];
+	fury_jit_last_error(msg, sizeof(msg));
+	FILE* f = fopen("jitfail.bin", "wb");
+	if (f) { fwrite(m.b.data(), 1, m.b.size(), f); fclose(f); }
+	E_Exit("wasm dynrec: instantiate failed (%u bytes, block %u): %s",
+		(unsigned)m.b.size(), (unsigned)wasm_blocks_made, msg);
+}
+
+static void wasm_module_made(uint32_t blocks) {
+	wasm_modules_made++;
+	wasm_live_modules++;
+	wasm_live_blocks += blocks;
+	if (wasm_live_modules > wasm_peak_live) wasm_peak_live = wasm_live_modules;
+}
+
+// make the shared module of the blocks that wait, and give each its
+// function. KEEP is a block still being closed: nothing may clear it
+static void wasm_batch_flush(CacheBlockDynRec* keep) {
+	if (wasm_live_modules >= wasm_max_live) {
+		wasm_flush_blocks(keep);
+		wasm_write_stats();
+	}
+	for (int attempt = 0; ; attempt++) {
+		std::vector<CacheBlockDynRec*> blocks;
+		WasmBuf code;
+		for (auto& w : wasm_waiting) if (w.block) {
+			blocks.push_back(w.block);
+			code.bytes(&wasm_waiting_code[w.off], w.len);
+		}
+		if (blocks.empty()) break;
+		WasmBuf m;
+		wasm_module(m, code, (uint32_t)blocks.size(), true);
+		std::vector<uint32_t> idx(blocks.size());
+		if (wasm_instantiate(m, (uint32_t)blocks.size(), idx.data())) {
+			uint32_t id;
+			if (wasm_batch_free.empty()) { id = (uint32_t)wasm_batch_blocks.size(); wasm_batch_blocks.push_back(0); }
+			else { id = wasm_batch_free.back(); wasm_batch_free.pop_back(); }
+			wasm_batch_blocks[id] = (uint32_t)blocks.size();
+			for (size_t i = 0; i < blocks.size(); i++) {
+				blocks[i]->wasm_wait = 0;
+				blocks[i]->wasm_batch = id;
+				blocks[i]->wasm_idx = idx[i];
+				blocks[i]->cache.xstart = (uint8_t*)(uintptr_t)idx[i];
+			}
+			wasm_module_made((uint32_t)blocks.size());
+			break;
+		}
+		if (attempt) wasm_instantiate_failed(m);
+		// the browser's own ceiling came first (released modules are freed
+		// by its garbage collector, not at once): flush and try once more
+		// with what is left waiting, which is KEEP at most
+		wasm_flush_blocks(keep);
+		wasm_retries++;
+		wasm_write_stats();
+	}
+	wasm_waiting.clear();
+	wasm_waiting_code.clear();
+	wasm_waiting_met = 0;
+}
+
+// the core met a waiting block: true when that made its module, and the
+// caller must then look the block up again (a refused module flushes)
+static bool wasm_waiting_block_met(void) {
+	if (++wasm_waiting_met < wasm_batch_meets) return false;
+	wasm_batch_flush(nullptr);
+	return true;
+}
+
+// the instruction bytes [start,end) become a wasm function. BLOCK, the
+// block they translate, gets its table index now, or waits for a shared
+// module; without a block (the link blocks) the index is returned
+static uint32_t wasm_finalize(const uint8_t* start, const uint8_t* end, CacheBlockDynRec* block) {
+	WasmBuf code;
+	wasm_function(code, start, end);
+	if (block && wasm_batch_size > 1) {
+		block->wasm_idx = 0;
+		block->cache.xstart = (uint8_t*)(uintptr_t)wasm_stub_idx;
+		wasm_waiting.push_back(WasmWaiting{ block, (uint32_t)wasm_waiting_code.size(), (uint32_t)code.b.size() });
+		wasm_waiting_code.insert(wasm_waiting_code.end(), code.b.begin(), code.b.end());
+		block->wasm_wait = (uint32_t)wasm_waiting.size();
+		wasm_blocks_made++;
+		if (wasm_waiting.size() >= wasm_batch_size) wasm_batch_flush(block);
+		if ((wasm_blocks_made & 1023) == 0) wasm_write_stats();
+		return 0;
+	}
+	WasmBuf m;
+	wasm_module(m, code, 1, false);
+	if (wasm_live_modules >= wasm_max_live) {
+		wasm_flush_blocks(block);
+		wasm_write_stats();
+	}
+	int idx = wasm_instantiate(m, 1, nullptr);
 	if (!idx) {
 		// the browser's own ceiling came first (released modules are freed
 		// by its garbage collector, not at once): flush and try once more
-		wasm_flush_blocks(wasm_closing_block);
+		wasm_flush_blocks(block);
 		wasm_retries++;
 		wasm_write_stats();
-		idx = fury_jit_instantiate(m.b.data(), (int)m.b.size());
+		idx = wasm_instantiate(m, 1, nullptr);
 	}
-	if (!idx) {
-		char msg[512];
-		fury_jit_last_error(msg, sizeof(msg));
-		FILE* f = fopen("jitfail.bin", "wb");
-		if (f) { fwrite(m.b.data(), 1, m.b.size(), f); fclose(f); }
-		E_Exit("wasm dynrec: instantiate failed (%u bytes, block %u): %s",
-			(unsigned)m.b.size(), (unsigned)wasm_blocks_made, msg);
-	}
+	if (!idx) wasm_instantiate_failed(m);
 	// the trail for the first blocks: their modules, and where they went
 	if (wasm_blocks_made < 6) {
 		char name[32];
@@ -802,8 +911,12 @@ static uint32_t wasm_finalize(const uint8_t* start, const uint8_t* end) {
 		}
 	}
 	wasm_blocks_made++;
-	wasm_live_modules++;
-	if (wasm_live_modules > wasm_peak_live) wasm_peak_live = wasm_live_modules;
+	wasm_module_made(1);
+	if (block) {
+		block->wasm_idx = (uint32_t)idx;
+		block->wasm_batch = 0;
+		block->cache.xstart = (uint8_t*)(uintptr_t)idx;
+	}
 	if ((wasm_blocks_made & 1023) == 0) wasm_write_stats();
 	return (uint32_t)idx;
 }
@@ -815,21 +928,40 @@ static void cache_block_before_close(void) {
 	wasm_body_end = cache.pos;
 }
 
-// called after cache_closeblock: build the module, and make xstart the
-// table index that runcode and block links use
+// called after cache_closeblock: the block's function, and xstart the table
+// index that runcode and block links use
 static void cache_block_closing(uint8_t* block_start, Bitu block_size) {
 	(void)block_size;
-	uint32_t idx = wasm_finalize(block_start, wasm_body_end);
-	wasm_closing_block->cache.xstart = (uint8_t*)(uintptr_t)idx;
-	wasm_closing_block->wasm_idx = idx;
+	wasm_finalize(block_start, wasm_body_end, wasm_closing_block);
 	wasm_reset_block_state();
 }
 
 // finalize a block generated outside the decoder (the link blocks)
 static uint32_t wasm_finalize_raw(uint8_t* start, uint8_t* end) {
-	uint32_t idx = wasm_finalize(start, end);
+	uint32_t idx = wasm_finalize(start, end, nullptr);
 	wasm_reset_block_state();
 	return idx;
+}
+
+/* the numbers a test page may set before the emulator starts, as
+   globalThis.FURY_JIT = { cap: live modules, hot: visits before translating,
+   batch: blocks to a shared module, meets: or once waiting blocks were met
+   this often } */
+extern "C" int fury_jit_option(const char* name, int dflt);
+#ifndef FURY_JIT_BATCH
+#define FURY_JIT_BATCH 0
+#endif
+static void wasm_configure(void) {
+	wasm_max_live = (uint32_t)fury_jit_option("cap", FURY_JIT_MAX_LIVE);
+	fury_hot_threshold = (uint32_t)fury_jit_option("hot", FURY_HOT_THRESHOLD);
+	wasm_batch_size = (uint32_t)fury_jit_option("batch", FURY_JIT_BATCH);
+	wasm_batch_meets = (uint32_t)fury_jit_option("meets", 512);
+	// a waiting block's function for now: return to the core, which runs
+	// the block's code in the normal core until its module is made
+	uint8_t stub[8]; uint8_t* p = stub;
+	*p++ = W_I32_CONST; *p++ = (uint8_t)BR_Normal; *p++ = W_RETURN;
+	wasm_reset_block_state();
+	wasm_stub_idx = wasm_finalize_raw(stub, p);
 }
 
 // enter a block: xstart is a table index
