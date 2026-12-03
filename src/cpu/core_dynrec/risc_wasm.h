@@ -83,8 +83,11 @@ enum {
 
 // ---- per-block state -------------------------------------------------
 
-struct WasmSig { uint8_t nparams; bool ret; };
-static std::vector<WasmSig> wasm_sigs;   // signatures this block calls; type index = 1 + position
+// helper signatures: up to 4 i32 parameters, an i32 result or none. Every
+// module carries the same type section, so a block's bytes do not depend on
+// which module they end up in: type 0 is a block, () -> i32, and a helper's
+// type is 1 + 2 * parameters + (1 with a result)
+#define WASM_MAX_PARAMS 4
 static int wasm_open_ifs = 0;            // structured ifs currently open in the body
 static int wasm_long_branches = 0;       // long branches created (handler ids)
 static bool wasm_h_closed = false;       // the outer handler block has been ended
@@ -103,7 +106,6 @@ static uint32_t wasm_blocks_made = 0;
 static uint32_t wasm_patch_reports = 0;
 
 static void wasm_reset_block_state(void) {
-	wasm_sigs.clear();
 	wasm_open_ifs = 0;
 	wasm_long_branches = 0;
 	wasm_h_closed = false;
@@ -149,10 +151,8 @@ static INLINE void wasm_store8(void) { cache_addb(W_I32_STORE8); wasm_memarg(0);
 static INLINE void wasm_addr(const void* p) { wasm_i32_const((uint32_t)(uintptr_t)p); }
 
 static uint32_t wasm_sig_index(uint8_t nparams, bool ret) {
-	for (size_t i = 0; i < wasm_sigs.size(); i++)
-		if (wasm_sigs[i].nparams == nparams && wasm_sigs[i].ret == ret) return (uint32_t)(i + 1);
-	wasm_sigs.push_back(WasmSig{nparams, ret});
-	return (uint32_t)wasm_sigs.size();
+	if (nparams > WASM_MAX_PARAMS) E_Exit("wasm dynrec: helper with %u parameters", (unsigned)nparams);
+	return 1u + 2u * nparams + (ret ? 1u : 0u);
 }
 
 // the wasm signature of a C helper, from its type
@@ -726,12 +726,12 @@ static uint32_t wasm_finalize(const uint8_t* start, const uint8_t* end) {
 	WasmBuf m;
 	m.u8(0); m.u8('a'); m.u8('s'); m.u8('m'); m.u8(1); m.u8(0); m.u8(0); m.u8(0);
 	WasmBuf t;
-	t.uleb((uint32_t)(1 + wasm_sigs.size()));
+	t.uleb(1 + 2 * (WASM_MAX_PARAMS + 1));
 	t.u8(0x60); t.uleb(0); t.uleb(1); t.u8(0x7f);              // type 0: () -> i32
-	for (size_t i = 0; i < wasm_sigs.size(); i++) {
-		t.u8(0x60); t.uleb(wasm_sigs[i].nparams);
-		for (uint8_t p = 0; p < wasm_sigs[i].nparams; p++) t.u8(0x7f);
-		if (wasm_sigs[i].ret) { t.uleb(1); t.u8(0x7f); } else t.uleb(0);
+	for (uint8_t n = 0; n <= WASM_MAX_PARAMS; n++) for (int ret = 0; ret < 2; ret++) {
+		t.u8(0x60); t.uleb(n);
+		for (uint8_t p = 0; p < n; p++) t.u8(0x7f);
+		if (ret) { t.uleb(1); t.u8(0x7f); } else t.uleb(0);
 	}
 	m.section(1, t);
 	WasmBuf im;
@@ -782,8 +782,8 @@ static uint32_t wasm_finalize(const uint8_t* start, const uint8_t* end) {
 		fury_jit_last_error(msg, sizeof(msg));
 		FILE* f = fopen("jitfail.bin", "wb");
 		if (f) { fwrite(m.b.data(), 1, m.b.size(), f); fclose(f); }
-		E_Exit("wasm dynrec: instantiate failed (%u bytes, %u sigs, block %u): %s",
-			(unsigned)m.b.size(), (unsigned)wasm_sigs.size(), (unsigned)wasm_blocks_made, msg);
+		E_Exit("wasm dynrec: instantiate failed (%u bytes, block %u): %s",
+			(unsigned)m.b.size(), (unsigned)wasm_blocks_made, msg);
 	}
 	// the trail for the first blocks: their modules, and where they went
 	if (wasm_blocks_made < 6) {
@@ -795,8 +795,8 @@ static uint32_t wasm_finalize(const uint8_t* start, const uint8_t* end) {
 	if (wasm_blocks_made < FURY_JIT_TRAIL_BLOCKS) {
 		FILE* f = fopen("jit.txt", wasm_blocks_made ? "a" : "w");
 		if (f) {
-			fprintf(f, "block %u: table %d, %u bytes, %u sigs, %d long branches, body %u bytes\n",
-				(unsigned)wasm_blocks_made, idx, (unsigned)m.b.size(), (unsigned)wasm_sigs.size(),
+			fprintf(f, "block %u: table %d, %u bytes, %d long branches, body %u bytes\n",
+				(unsigned)wasm_blocks_made, idx, (unsigned)m.b.size(),
 				wasm_long_branches, (unsigned)(end - start));
 			fclose(f);
 		}
