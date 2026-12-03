@@ -640,6 +640,7 @@ static uint32_t wasm_batch_size = 0;      // blocks to a shared module; under 2,
 static uint32_t wasm_batch_meets = 512;   // or the module is made once waiting blocks were met this often
 static uint32_t wasm_waiting_met = 0;
 static uint32_t wasm_stub_idx = 0;        // what a waiting block's xstart calls: back to the core
+static int wasm_browser = 0;              // 1 Chrome and its kin, 2 Firefox, 0 another
 
 static void wasm_write_stats(void) {
 	FILE* f = fopen("jitstats.txt", "w");
@@ -687,7 +688,7 @@ static void wasm_report(void) {
 		"FURYJIT t=%u made=%u first=%u flush=%u write=%u page=%u ring=%u other=%u"
 		" live=%u peak=%u flushes=%u retries=%u cold=%u cms=%u bytes=%llu"
 		" cflush=%u cwrite=%u cpage=%u cring=%u cother=%u recycles=%u wraps=%u wpages=%u cap=%u hot=%u"
-		" mods=%u blocks=%u waiting=%u batch=%u",
+		" mods=%u blocks=%u waiting=%u batch=%u browser=%d",
 		(unsigned)(now - start), (unsigned)wasm_blocks_made,
 		(unsigned)fury_made_by[FJ_FIRST], (unsigned)fury_made_by[FJ_FLUSH], (unsigned)fury_made_by[FJ_WRITE],
 		(unsigned)fury_made_by[FJ_PAGE], (unsigned)fury_made_by[FJ_RING], (unsigned)fury_made_by[FJ_OTHER],
@@ -697,7 +698,7 @@ static void wasm_report(void) {
 		(unsigned)fury_cleared_by[FJ_RING], (unsigned)fury_cleared_by[FJ_OTHER],
 		(unsigned)fury_page_recycles, (unsigned)fury_ring_wraps, (unsigned)fury_write_pages.size(),
 		(unsigned)wasm_max_live, (unsigned)fury_hot_threshold,
-		(unsigned)wasm_modules_made, (unsigned)wasm_live_blocks, (unsigned)wasm_waiting.size(), (unsigned)wasm_batch_size);
+		(unsigned)wasm_modules_made, (unsigned)wasm_live_blocks, (unsigned)wasm_waiting.size(), (unsigned)wasm_batch_size, wasm_browser);
 	fury_jit_log(line);
 	// every tenth line: the pages whose blocks writes clear most
 	if (++lines % 10 == 0 && !fury_write_pages.empty()) {
@@ -948,11 +949,18 @@ static uint32_t wasm_finalize_raw(uint8_t* start, uint8_t* end) {
    batch: blocks to a shared module, meets: or once waiting blocks were met
    this often } */
 extern "C" int fury_jit_option(const char* name, int dflt);
+extern "C" int fury_jit_browser(void);
 #ifndef FURY_JIT_BATCH
 #define FURY_JIT_BATCH 0
 #endif
+/* Chrome holds far more modules than Firefox (none refused up to 200,000,
+   2026-12-03), at 11 to 17 KB of its memory each. */
+#ifndef FURY_JIT_MAX_LIVE_CHROME
+#define FURY_JIT_MAX_LIVE_CHROME 32768
+#endif
 static void wasm_configure(void) {
-	wasm_max_live = (uint32_t)fury_jit_option("cap", FURY_JIT_MAX_LIVE);
+	wasm_browser = fury_jit_browser();
+	wasm_max_live = (uint32_t)fury_jit_option("cap", wasm_browser == 1 ? FURY_JIT_MAX_LIVE_CHROME : FURY_JIT_MAX_LIVE);
 	fury_hot_threshold = (uint32_t)fury_jit_option("hot", FURY_HOT_THRESHOLD);
 	wasm_batch_size = (uint32_t)fury_jit_option("batch", FURY_JIT_BATCH);
 	wasm_batch_meets = (uint32_t)fury_jit_option("meets", 512);
