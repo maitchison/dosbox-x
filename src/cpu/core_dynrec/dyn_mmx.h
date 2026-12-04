@@ -972,6 +972,9 @@ static Bitu fury_mmx_fe(Bitu rm, PhysPt eaa, Bitu imm) { (void)rm; (void)eaa; (v
 		return fury_mmx_fault;
 	}
 
+#if defined(FURY_MMX_INLINE)
+#include "dyn_mmx_wasm.h"
+#endif
 // the decoder side: the opcode is known at translate time, so call its helper
 // directly (rm, eaa, imm); the memory form checks the fault flag after
 static void dyn_mmx(Bitu op) {
@@ -1040,11 +1043,17 @@ static void dyn_mmx(Bitu op) {
 	Bitu modrm = (decode.modrm.mod<<6)|(decode.modrm.reg<<3)|decode.modrm.rm;
 	if (decode.modrm.mod == 3) {
 		Bitu imm = (op >= 0x71 && op <= 0x73) ? decode_fetchb() : 0;
+#if defined(FURY_MMX_INLINE)
+		if (wasm_mmx_register(op, modrm, imm)) return;
+#endif
 		gen_load_param_imm(modrm, 0); gen_load_param_imm(0, 1); gen_load_param_imm(imm, 2);
 		gen_call_function_setup(fn, 3);
 	} else {
 		dyn_fill_ea(FC_ADDR);
 		Bitu imm = (op >= 0x71 && op <= 0x73) ? decode_fetchb() : 0;
+#if defined(FURY_MMX_MEMORY)
+		if (wasm_mmx_memory(op, modrm, imm, fn)) { dyn_check_exception(FC_RETOP); return; }
+#endif
 		gen_load_param_imm(modrm, 0); gen_load_param_reg(FC_ADDR, 1); gen_load_param_imm(imm, 2);
 		gen_call_function_setup(fn, 3);
 		dyn_check_exception(FC_RETOP);

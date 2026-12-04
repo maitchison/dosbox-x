@@ -47,7 +47,11 @@
 
 #define CACHE_MAXSIZE	(4096*2)
 
+#if defined(FURY_WASMJIT) && defined(FURY_CACHE_MB)
+#define CACHE_TOTAL		(1024*1024*FURY_CACHE_MB)   /* fury: room for more live blocks than 8 MB holds */
+#else
 #define CACHE_TOTAL		(1024*1024*8)
+#endif
 #define CACHE_PAGES		(512)
 #define CACHE_BLOCKS	(128*1024)
 #define CACHE_ALIGN		(16)
@@ -128,6 +132,10 @@ static struct {
 } core_dynrec;
 
 
+#if defined(FURY_WASMJIT)
+#include <unordered_map>
+#include <vector>
+#endif
 #include "core_dynrec/cache.h"
 
 #define X86			0x01
@@ -152,6 +160,9 @@ static struct {
 #endif
 
 #if defined(FURY_WASMJIT)
+#ifndef FURY_HOT_THRESHOLD
+#define FURY_HOT_THRESHOLD 8     /* 1 = translate on first sight (no gate) */
+#endif
 #include "core_dynrec/risc_wasm.h"
 #elif C_TARGETCPU == X86_64
 #include "core_dynrec/risc_x64.h"
@@ -237,20 +248,31 @@ static bool paging_warning = true;
 #ifndef FURY_BLOCK_OPCODES
 #define FURY_BLOCK_OPCODES 32    /* 64 with CACHE_MAXSIZE*2 hung at boot, 2026-09-05 */
 #endif
-#ifndef FURY_HOT_THRESHOLD
-#define FURY_HOT_THRESHOLD 8     /* 1 = translate on first sight (no gate) */
-#endif
 #define FURY_COLD_STEP 32
 static struct { uint32_t key; uint32_t count; } fury_hot[65536];
 static INLINE bool fury_block_is_cold(uint32_t ip) {
 	auto& e = fury_hot[(ip >> 1) & 65535];
 	if (e.key != ip) { e.key = ip; e.count = 1; return true; }
-	if (++e.count >= FURY_HOT_THRESHOLD) return false;
+	if (++e.count >= fury_hot_threshold) return false;
 	return true;
+}
+// code with no function to run yet: a short run of the normal core
+static INLINE Bits fury_normal_step(void) {
+	Bits step = CPU_Cycles < FURY_COLD_STEP ? CPU_Cycles : FURY_COLD_STEP;
+	CPU_CycleLeft += CPU_Cycles - step;
+	CPU_Cycles = step;
+	dosbox_allow_nonrecursive_page_fault = true;
+	return CPU_Core_Normal_Run();
 }
 #endif
 
 Bits CPU_Core_Dynrec_Run(void) {
+#if defined(FURY_WASMJIT)
+	{ static bool configured = false; if (!configured) { configured = true; wasm_configure(); } }
+#endif
+#if defined(FURY_JIT_COUNTERS)
+	{ static uint32_t calls = 0; if ((++calls & 255) == 0) wasm_report(); }
+#endif
     if (CPU_Cycles <= 0)
 	    return CBRET_NONE;
 
@@ -307,15 +329,18 @@ Bits CPU_Core_Dynrec_Run(void) {
 		// find correct Dynamic Block to run
 		CacheBlockDynRec * block=chandler->FindCacheBlock(ip_point&4095);
 #if defined(FURY_WASMJIT)
+		if (block && block->wasm_wait) {
+			/* fury: translated, and waiting to share a module with the
+			   blocks translated after it */
+			if (!wasm_waiting_block_met()) return fury_normal_step();
+			block=chandler->FindCacheBlock(ip_point&4095);
+		}
 		if (!block && fury_block_is_cold(ip_point)) {
-			/* fury: every translated block is a wasm module the browser has
-			   to compile; most blocks run a few times at most. Cold code
+			/* fury: every translated block is a wasm function the browser
+			   has to compile; most blocks run a few times at most. Cold code
 			   goes to the normal core in short steps until it proves hot. */
-			Bits step = CPU_Cycles < FURY_COLD_STEP ? CPU_Cycles : FURY_COLD_STEP;
-			CPU_CycleLeft += CPU_Cycles - step;
-			CPU_Cycles = step;
-			dosbox_allow_nonrecursive_page_fault = true;
-			return CPU_Core_Normal_Run();
+			fury_cold_steps++;
+			return fury_normal_step();
 		}
 #endif
 		if (!block) {
@@ -324,6 +349,7 @@ Bits CPU_Core_Dynrec_Run(void) {
 			if (!chandler->invalidation_map || (chandler->invalidation_map[ip_point&4095]<4)) {
 				// translate up to 32 instructions
 				#if defined(FURY_WASMJIT)
+				wasm_count_made(chandler,ip_point);
 				block=CreateCacheBlock(chandler,ip_point,FURY_BLOCK_OPCODES);
 #else
 				block=CreateCacheBlock(chandler,ip_point,32);

@@ -60,7 +60,9 @@ public:
 	} link[2];	// maximum two links (conditional jumps)
 	CacheBlockDynRec * crossblock;
 #if defined(FURY_WASMJIT)
-	uint32_t wasm_idx;			// fury: table index of this block's wasm module, 0 for none
+	uint32_t wasm_idx;			// fury: table index of this block's wasm function, 0 for none
+	uint32_t wasm_wait;			// fury: 1 + its place among the blocks waiting for a module, 0 when not waiting
+	uint32_t wasm_batch;		// fury: the shared module its function is in, 0 for a module of its own
 #endif
 };
 
@@ -86,6 +88,19 @@ static uint8_t * cache_code_link_blocks=NULL;
 static CacheBlockDynRec * cache_blocks=NULL;
 static CacheBlockDynRec link_blocks[2];		// default linking (specially marked)
 
+
+#if defined(FURY_WASMJIT)
+/* fury: why blocks get rebuilt (fury-j521l). Whoever clears blocks says why;
+   a cleared block's guest address keeps that reason, and the next block
+   translated at the address is counted under it. */
+enum { FJ_FIRST, FJ_FLUSH, FJ_WRITE, FJ_PAGE, FJ_RING, FJ_OTHER, FJ_REASONS };
+static uint8_t fury_clear_why = FJ_OTHER;
+struct FuryClearWhy {
+	uint8_t was;
+	FuryClearWhy(uint8_t why) : was(fury_clear_why) { fury_clear_why = why; }
+	~FuryClearWhy() { fury_clear_why = was; }
+};
+#endif
 
 // the CodePageHandlerDynRec class provides access to the contained
 // cache blocks and intercepts writes to the code for special treatment
@@ -136,6 +151,9 @@ public:
 				// test if this block is in the range
 				if (start<=block->page.end && end>=block->page.start) {
 					if (ip_point<=block->page.end && ip_point>=block->page.start) is_current_block=true;
+#if defined(FURY_WASMJIT)
+					FuryClearWhy why(FJ_WRITE);
+#endif
 					block->Clear();		// clear the block, decrements the write_map accordingly
 				}
 				block=nextblock;
@@ -411,6 +429,9 @@ public:
 	HostPt GetHostWritePt(PageNum phys_page) override {
 		return GetHostReadPt( phys_page );
 	}
+#if defined(FURY_WASMJIT)
+	uint32_t FuryPhysPage(void) const { return (uint32_t)phys_page; }
+#endif
 public:
 	// the write map, there are write_map[i] cache blocks that cover the byte at address i
     uint8_t write_map[4096] = {};
@@ -439,14 +460,54 @@ extern "C" void fury_jit_release(int idx);
 #ifndef FURY_JIT_MAX_LIVE
 #define FURY_JIT_MAX_LIVE 12288
 #endif
+static uint32_t wasm_max_live = FURY_JIT_MAX_LIVE;    // the cap in force (wasm_configure)
 static uint32_t wasm_live_modules = 0;
-static uint32_t wasm_released_modules = 0;
+static uint32_t wasm_live_blocks = 0;
+static uint32_t wasm_released_modules = 0;            // blocks that gave their function back
+
+/* A module costs the browser far more to make than a function in it does
+   (fury-j521l), so translated blocks wait and share one: a waiting block is
+   in the cache like any other, the normal core runs its code meanwhile, and
+   the module is made when enough are waiting or they have been met often. */
+struct WasmWaiting { CacheBlockDynRec* block; uint32_t off, len; };
+static std::vector<WasmWaiting> wasm_waiting;          // a cleared block leaves a nullptr
+static std::vector<uint8_t> wasm_waiting_code;         // their function bodies
+static std::vector<uint32_t> wasm_batch_blocks(1, 0);  // live blocks per shared module; [0] unused
+static std::vector<uint32_t> wasm_batch_free;          // ids to use again
+
+static std::unordered_map<uint32_t, uint8_t> fury_cleared_at;   // guest address -> why its block went
+static std::unordered_map<uint32_t, uint32_t> fury_write_pages; // guest page -> blocks cleared by writes
+static uint32_t fury_made_by[FJ_REASONS];       // blocks translated, by what cleared the address last
+static uint32_t fury_cleared_by[FJ_REASONS];    // blocks cleared, by reason
+static uint32_t fury_page_recycles = 0;         // code pages cleared to make room for another
+static uint32_t fury_ring_wraps = 0;            // times the code buffer started again from its front
 
 static void wasm_release_module(CacheBlockDynRec * block) {
-	if (!block->wasm_idx) return;
+	if (!block->wasm_idx && !block->wasm_wait) return;
+	fury_cleared_by[fury_clear_why]++;
+	if (block->page.handler) {
+		uint32_t page = block->page.handler->FuryPhysPage();
+		fury_cleared_at[(page << 12) | block->page.start] = fury_clear_why;
+		if (fury_clear_why == FJ_WRITE) fury_write_pages[page]++;
+	}
+	if (block->wasm_wait) {
+		// its module was never made: it only leaves the list
+		wasm_waiting[block->wasm_wait - 1].block = nullptr;
+		block->wasm_wait = 0;
+		return;
+	}
 	fury_jit_release((int)block->wasm_idx);
 	block->wasm_idx=0;
-	wasm_live_modules--;
+	if (!block->wasm_batch) wasm_live_modules--;
+	else {
+		// a shared module goes when its last block does
+		if (--wasm_batch_blocks[block->wasm_batch] == 0) {
+			wasm_batch_free.push_back(block->wasm_batch);
+			wasm_live_modules--;
+		}
+		block->wasm_batch = 0;
+	}
+	wasm_live_blocks--;
 	wasm_released_modules++;
 }
 #endif
@@ -531,6 +592,9 @@ static CacheBlockDynRec * cache_openblock(void) {
 	// check for enough space in this block
 	Bitu size=block->cache.size;
 	CacheBlockDynRec * nextblock=block->cache.next;
+#if defined(FURY_WASMJIT)
+	FuryClearWhy why(FJ_RING);
+#endif
 	if (block->page.handler) 
 		block->Clear();
 	// block size must be at least CACHE_MAXSIZE
@@ -587,6 +651,9 @@ static void cache_closeblock(void) {
 	// advance the active block pointer
 	if (!block->cache.next || (block->cache.next->cache.start>(cache_code_start_ptr + CACHE_TOTAL - CACHE_MAXSIZE))) {
 //		LOG_MSG("Cache full restarting");
+#if defined(FURY_WASMJIT)
+		fury_ring_wraps++;
+#endif
 		cache.block.active=cache.block.first;
 	} else {
 		cache.block.active=block->cache.next;
