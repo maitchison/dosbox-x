@@ -1101,6 +1101,7 @@ void DEBUG_LogPIC(void) {
 }
 #endif
 
+#ifndef FURY_LITE /* fury: save states */
 // PIC_EventHandlers
 extern void *cmos_timerevent_PIC_Event;						// Cmos.cpp
 extern void *DISNEY_disable_PIC_Event;						// Disney.cpp
@@ -1466,4 +1467,4 @@ private:
     }
 } dummy;
 }
-
+#endif

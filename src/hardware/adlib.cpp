@@ -457,6 +457,7 @@ struct Handler : public Adlib::Handler {
 
 }
 
+#ifndef FURY_LITE
 namespace OPL2BOARD {
 	OPL2AudioBoard opl2AudioBoard;
 
@@ -522,6 +523,8 @@ namespace OPL3DUOBOARD {
 		}
 	};
 }
+
+#endif
 
 namespace Retrowave_OPL3 {
 	struct Handler : public Adlib::Handler {
@@ -1418,6 +1421,7 @@ Module::Module( Section* configuration ) : Module_base(configuration) {
 		LOG_MSG("Adlib: WARN: an ESFM-capable oplemu was chosen, but the chosen sbtype (or oplmode) is not ESFM-capable. ESFM native mode features will not work!");
 	}
 
+#ifndef FURY_LITE /* fury: the lite build always takes the default, dbopl */
 	if (oplemu == "compat") {
 		if (oplmode == OPL_opl2) {
 			handler = new OPL2::Handler();
@@ -1453,7 +1457,9 @@ Module::Module( Section* configuration ) : Module_base(configuration) {
 		rate = 49716;
 	}
 	//Fall back to dbop, will also catch auto
-	else if (oplemu == "fast" || 1) {
+	else
+#endif
+	if (oplemu == "fast" || 1) {
 		const bool opl3Mode = oplmode >= OPL_opl3;
 		handler = new DBOPL::Handler( opl3Mode );
 	}

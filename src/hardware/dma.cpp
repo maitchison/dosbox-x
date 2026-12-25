@@ -781,6 +781,7 @@ void Init_DMA() {
 	AddVMEventFunction(VM_EVENT_RESET,AddVMEventFunctionFuncPair(DMA_Reset));
 }
 
+#ifndef FURY_LITE /* fury: save states */
 //save state support
 extern void *GUS_DMA_Callback_Func;
 extern void *SB_DSP_DMA_CallBack_Func;
@@ -969,3 +970,4 @@ namespace
 		}
 	} dummy;
 }
+#endif
