@@ -1385,6 +1385,7 @@ public:
 				serialports[i]->baud_multiplier = multiplier;
 				cmd.GetStringRemain(serialports[i]->commandLineString);
 			}
+#ifndef FURY_LITE
 			else if (type=="log") {
 				serialports[i] = new CSerialLog (i, &cmd);
 				serialports[i]->serialType = SERIAL_TYPE_LOG;
@@ -1404,6 +1405,7 @@ public:
 				cmd.GetStringRemain(serialports[i]->commandLineString);
 				serialMouseEmulated = true;
 			}
+#endif
 #if C_DIRECTSERIAL
 			else if (type=="directserial") {
 				serialports[i] = new CDirectSerial (i, &cmd);
