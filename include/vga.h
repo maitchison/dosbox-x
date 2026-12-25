@@ -61,19 +61,6 @@ enum VGAModes {
 
 extern const char* const mode_texts[M_MAX];
 
-#ifdef FURY_LITE // an S3 VGA sets none of these, so a switch on the mode needs no code for them
-#define VGA_MODE_OF(m) LiteVGAMode(m)
-static inline VGAModes LiteVGAMode(VGAModes m) {
-    switch (m) {
-        case M_HERC_GFX: case M_HERC_TEXT: case M_CGA16: case M_TANDY2: case M_TANDY4: case M_TANDY16:
-        case M_TANDY_TEXT: case M_AMSTRAD: case M_PC98: case M_FM_TOWNS: __builtin_unreachable();
-        default: return m;
-    }
-}
-#else
-#define VGA_MODE_OF(m) (m)
-#endif
-
 enum VGA_Vsync {
 	VS_Off,
 	VS_On,

@@ -3379,7 +3379,7 @@ static void VGA_ProcessSplit() {
         // this is done in the text line draw function. EGA/VGA planar is handled the same way.
         vga.draw.address = vga.draw.byte_panning_shift*vga.draw.bytes_skip;
         if (machine != MCH_EGA) {
-            switch (VGA_MODE_OF(vga.mode)) {
+            switch (vga.mode) {
                 case M_PC98:
                 case M_TEXT:
                 case M_EGA:
@@ -3819,7 +3819,7 @@ static void VGA_DrawEGASingleLine(Bitu /*blah*/) {
         } else {
             Bitu address = vga.draw.address;
             if (machine != MCH_EGA) {
-                switch (VGA_MODE_OF(vga.mode)) {
+                switch (vga.mode) {
                     case M_PC98:
                     case M_TEXT:
                     case M_EGA:
@@ -5504,7 +5504,7 @@ void SetRawImagePalette(void) {
 }
 
 void AllocateRawImage(void) {
-	switch (VGA_MODE_OF(vga.mode)) {
+	switch (vga.mode) {
 		case M_TANDY16:
 		case M_HERC_GFX:
 		case M_TANDY2:
@@ -5972,7 +5972,7 @@ static void VGA_VerticalTimer(Bitu /*val*/) {
 	vga.draw.address = vga.config.real_start;
 	vga.draw.byte_panning_shift = 0;
 
-	switch (VGA_MODE_OF(vga.mode)) {
+	switch (vga.mode) {
 		case M_EGA:
 		case M_LIN4:
 			vga.draw.byte_panning_shift = 4u;
@@ -6036,12 +6036,14 @@ static void VGA_VerticalTimer(Bitu /*val*/) {
 			vga.draw.address += vga.draw.bytes_skip;
 			vga.draw.address *= vga.draw.byte_panning_shift;
 			break;
+#ifndef FURY_LITE
 		case M_PC98:
 			vga.draw.linear_mask = 0xfff; // 1 page
 			vga.draw.byte_panning_shift = 2;
 			vga.draw.address += vga.draw.bytes_skip;
 			vga.draw.cursor.address = vga.config.cursor_start;
 			break;
+#endif
 		case M_TEXT:
 			vga.draw.byte_panning_shift = 2;
 			vga.draw.address += vga.draw.bytes_skip;
@@ -6083,6 +6085,7 @@ static void VGA_VerticalTimer(Bitu /*val*/) {
 			// 2023/04/26: This path M_CGA2 is no longer set for EGA/VGA.
 			vga.draw.address=(vga.draw.address*2u)&0x1fffu;
 			break;
+#ifndef FURY_LITE
 		case M_AMSTRAD: // Base address: No difference?
 			vga.draw.address=(vga.draw.address*2u)&0xffffu;
 			break;
@@ -6090,6 +6093,7 @@ static void VGA_VerticalTimer(Bitu /*val*/) {
 		case M_TANDY2:case M_TANDY4:case M_TANDY16:
 			vga.draw.address *= 2u;
 			break;
+#endif
 		default:
 			break;
 	}
@@ -6508,7 +6512,7 @@ void VGA_ResetDebugOverrides(void) {
 }
 
 void VGA_CheckScanLength(void) {
-	switch (VGA_MODE_OF(vga.mode)) {
+	switch (vga.mode) {
 		case M_EGA:
 		case M_LIN4:
 			vga.draw.address_add=vga.config.scan_len*(8u<<(unsigned int)vga.config.addr_shift);
@@ -6570,9 +6574,11 @@ void VGA_CheckScanLength(void) {
 				}
 			}
 			break;
+#ifndef FURY_LITE
 		case M_PC98:
 			vga.draw.address_add=vga.draw.blocks;
 			break;
+#endif
 		case M_TEXT:
 		case M_CGA2:
 		case M_CGA16:
@@ -6587,6 +6593,7 @@ void VGA_CheckScanLength(void) {
 			// 2023/04/26: This path M_CGA2 and M_CGA4 is no longer set for EGA/VGA.
 			vga.draw.address_add=vga.draw.blocks;
 			break;
+#ifndef FURY_LITE
 		case M_TANDY2:
 			if (machine == MCH_MCGA)
 				vga.draw.address_add=vga.draw.blocks;
@@ -6608,6 +6615,7 @@ void VGA_CheckScanLength(void) {
 		case M_HERC_GFX:
 			vga.draw.address_add=vga.draw.blocks;
 			break;
+#endif
 		default:
 			vga.draw.address_add=vga.draw.blocks*8;
 			break;
@@ -6622,7 +6630,7 @@ void VGA_ActivateHardwareCursor(void) {
 	}
 
 	if (hwcursor_active) {
-		switch (VGA_MODE_OF(vga.mode)) {
+		switch (vga.mode) {
 			case M_LIN32:
 				VGA_DrawLine=VGA_Draw_LIN32_Line_HWMouse;
 				break;
@@ -6644,7 +6652,7 @@ void VGA_ActivateHardwareCursor(void) {
 				break;
 		}
 	} else {
-		switch (VGA_MODE_OF(vga.mode)) {
+		switch (vga.mode) {
 			case M_LIN8:
 				VGA_DrawLine=VGA_Draw_Xlat32_Linear_Line;
 				break;
@@ -7153,7 +7161,7 @@ void VGA_SetupDrawing(Bitu /*val*/) {
 
 	if (IS_EGAVGA_ARCH || IS_PC98_ARCH) {
 		vga.draw.address_line_total=(vga.crtc.maximum_scan_line&0x1fu)+1u;
-		switch (VGA_MODE_OF(vga.mode)) {
+		switch (vga.mode) {
 			case M_CGA16:
 			case M_CGA2:
 			case M_CGA4:
@@ -7183,7 +7191,7 @@ void VGA_SetupDrawing(Bitu /*val*/) {
 
 	//Set the bpp
 	Bitu bpp;
-	switch (VGA_MODE_OF(vga.mode)) {
+	switch (vga.mode) {
 		case M_LIN15:
 			bpp = 15;
 			break;
@@ -7222,7 +7230,7 @@ void VGA_SetupDrawing(Bitu /*val*/) {
 		vga.draw.planar_mask = vga.draw.linear_mask >> 1;
 
 	Bitu pix_per_char = 8;
-	switch (VGA_MODE_OF(vga.mode)) {
+	switch (vga.mode) {
 		case M_VGA:
 			// hack for tgr2 -hc high color mode demo
 			if (vga.dac.reg02==0x80) {
@@ -7323,11 +7331,13 @@ void VGA_SetupDrawing(Bitu /*val*/) {
 				bpp = 32;
 			}
 			break;
+#ifndef FURY_LITE
 		case M_CGA16:
 			vga.draw.blocks=width*2;
 			pix_per_char = 16;
 			VGA_DrawLine=VGA_Draw_CGA16_Line;
 			break;
+#endif
 		case M_CGA4:
 			// 2023/04/26: This path M_CGA2 is no longer set for EGA/VGA.
 			if (machine == MCH_MCGA) {
@@ -7380,6 +7390,7 @@ void VGA_SetupDrawing(Bitu /*val*/) {
 				vga.draw.blocks=width*2;
 			}
 			break;
+#ifndef FURY_LITE
 		case M_PC98:
 			vga.draw.blocks=width;
 			vga.draw.char9dot = false;
@@ -7387,6 +7398,7 @@ void VGA_SetupDrawing(Bitu /*val*/) {
 			VGA_DrawRawLine=VGA_PC98_Xlat32_RawDraw_Line;
 			bpp = 32;
 			break;
+#endif
 		case M_TEXT:
 			vga.draw.blocks=width;
 			// if char9_set is true, allow 9-pixel wide fonts
@@ -7416,6 +7428,7 @@ void VGA_SetupDrawing(Bitu /*val*/) {
 				bpp = 32;
 			}
 			break;
+#ifndef FURY_LITE
 		case M_HERC_GFX:
 			vga.draw.blocks=width*2;
 			if (hercCard >= HERC_InColor) {
@@ -7546,6 +7559,7 @@ void VGA_SetupDrawing(Bitu /*val*/) {
 				vga.draw.linear_base = vga.mem.linear + VGA_CACHE_OFFSET;
 				vga.draw.linear_mask = 512 * 1024 - 1; */
 			break;
+#endif
 		default:
 			LOG(LOG_VGA,LOG_ERROR)("Unhandled VGA mode %d while checking for resolution",vga.mode);
 			break;

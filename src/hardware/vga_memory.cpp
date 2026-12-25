@@ -2659,7 +2659,7 @@ void VGA_SetupHandlers(void) {
 	}
 
 	/* This should be vga only */
-	switch (VGA_MODE_OF(vga.mode)) {
+	switch (vga.mode) {
 		case M_ERROR:
 		default:
 			return;
@@ -2723,9 +2723,11 @@ void VGA_SetupHandlers(void) {
 					newHandler = &vgaph.uvga;
 			}
 			break;
+#ifndef FURY_LITE
 		case M_AMSTRAD:
 			newHandler = vga_memio_lfb_delay ? &vgaph.map_slow : &vgaph.map;
 			break;
+#endif
 	}
 	// Workaround for ETen Chinese DOS system (e.g. ET24VA)
 	if ((dos.loaded_codepage == 936 || dos.loaded_codepage == 950 || dos.loaded_codepage == 951) && strlen(RunningProgram) > 3 && !strncmp(RunningProgram, "ET", 2)) enveten = true;
