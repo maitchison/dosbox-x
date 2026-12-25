@@ -2417,38 +2417,44 @@ public:
 	}
 };
 
+#ifdef FURY_LITE // the memory of video cards that are not in it
+#define LITE_NONE(handler) VGA_Empty_Handler
+#else
+#define LITE_NONE(handler) handler
+#endif
+
 static struct vg {
-	VGA_PC98_LFB_Handler				map_lfb_pc98;
-	VGA_SlowLFBHandler<VGA_PC98_LFB_Handler>	map_lfb_pc98_slow;
+	LITE_NONE(VGA_PC98_LFB_Handler)				map_lfb_pc98;
+	LITE_NONE(VGA_SlowLFBHandler<VGA_PC98_LFB_Handler>)	map_lfb_pc98_slow;
 	VGA_Map_Handler					map;
 	VGA_SlowLFBHandler<VGA_Map_Handler>		map_slow;
-	VGA_Slow_CGA_Handler				slow;
-	VGA_CGATEXT_PageHandler				cgatext;
-	VGA_MCGATEXT_PageHandler			mcgatext;
-	VGA_TANDY_PageHandler				tandy;
-	VGA_SlowLFBHandler<VGA_TANDY_PageHandler>	tandy_slow;
+	LITE_NONE(VGA_Slow_CGA_Handler)				slow;
+	LITE_NONE(VGA_CGATEXT_PageHandler)				cgatext;
+	LITE_NONE(VGA_MCGATEXT_PageHandler)			mcgatext;
+	LITE_NONE(VGA_TANDY_PageHandler)				tandy;
+	LITE_NONE(VGA_SlowLFBHandler<VGA_TANDY_PageHandler>)	tandy_slow;
 	VGA_ChainedVGA_Handler				cvga;
 	VGA_ChainedVGA_Slow_Handler			cvga_slow;
-	VGA_ET4000_ChainedVGA_Slow_Handler		cvga_et4000_slow;
+	LITE_NONE(VGA_ET4000_ChainedVGA_Slow_Handler)		cvga_et4000_slow;
 	VGA_UnchainedVGA_Handler			uvga;
 	VGA_UnchainedVGA_Fast_Handler			uvga_fast;
-	VGA_PCJR_Handler				pcjr;
-	VGA_SlowLFBHandler<VGA_PCJR_Handler>		pcjr_slow;
-	VGA_HERC_Handler				herc;
-	VGA_SlowLFBHandler<VGA_HERC_Handler>		herc_slow;
-	HERC_InColor_Mono_Handler			herc_incolor_mono;
-	HERC_InColor_Graphics_Handler			herc_incolor_graphics;
+	LITE_NONE(VGA_PCJR_Handler)				pcjr;
+	LITE_NONE(VGA_SlowLFBHandler<VGA_PCJR_Handler>)		pcjr_slow;
+	LITE_NONE(VGA_HERC_Handler)				herc;
+	LITE_NONE(VGA_SlowLFBHandler<VGA_HERC_Handler>)		herc_slow;
+	LITE_NONE(HERC_InColor_Mono_Handler)			herc_incolor_mono;
+	LITE_NONE(HERC_InColor_Graphics_Handler)			herc_incolor_graphics;
 	VGA_LFB_Handler					lfb;
 	VGA_SlowLFBHandler<VGA_LFB_Handler>		lfb_slow;
 	VGA_MMIO_Handler				mmio;
-	VGA_AMS_Handler					ams;
-	VGA_PC98_PageHandler				pc98;
-	VGA_PC98_TEXT_PageHandler			pc98_text;
-	VGA_PC98_CG_PageHandler				pc98_cg;
-	VGA_PC98_256MMIO_PageHandler			pc98_256mmio;
-	VGA_PC98_256BANK_PageHandler<0>			pc98_256bank0;
-	VGA_PC98_256BANK_PageHandler<1>			pc98_256bank1;
-	VGA_PC98_256Planar_PageHandler			pc98_256planar;
+	LITE_NONE(VGA_AMS_Handler)					ams;
+	LITE_NONE(VGA_PC98_PageHandler)				pc98;
+	LITE_NONE(VGA_PC98_TEXT_PageHandler)			pc98_text;
+	LITE_NONE(VGA_PC98_CG_PageHandler)				pc98_cg;
+	LITE_NONE(VGA_PC98_256MMIO_PageHandler)			pc98_256mmio;
+	LITE_NONE(VGA_PC98_256BANK_PageHandler<0>)			pc98_256bank0;
+	LITE_NONE(VGA_PC98_256BANK_PageHandler<1>)			pc98_256bank1;
+	LITE_NONE(VGA_PC98_256Planar_PageHandler)			pc98_256planar;
 	VGA_Empty_Handler				empty;
 } vgaph;
 
@@ -2471,6 +2477,7 @@ static struct vg {
  * is NOT translated to physical by the underlying emulator code before calling this
  * interface. If I had designed this, read/write would concern themselves only with
  * physical addresses. --Jonathan C. */
+#ifndef FURY_LITE
 uint8_t pc98_gdc_vread(const uint32_t addr) {
 	return vgaph.pc98.readc<uint8_t>(addr);
 }
@@ -2486,6 +2493,7 @@ uint16_t pc98_gdc_vreadw(const uint32_t addr) {
 void pc98_gdc_vwritew(const uint32_t addr,const uint16_t b) {
 	return vgaph.pc98.writec<uint16_t>(addr,b);
 }
+#endif
 
 void VGA_ChangedBank(void) {
 	VGA_SetupHandlers();
@@ -2651,7 +2659,7 @@ void VGA_SetupHandlers(void) {
 	}
 
 	/* This should be vga only */
-	switch (vga.mode) {
+	switch (VGA_MODE_OF(vga.mode)) {
 		case M_ERROR:
 		default:
 			return;

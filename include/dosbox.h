@@ -180,13 +180,14 @@ extern Config*				control;
 #ifndef LITE_MACHINE_VARIABLES
 constexpr SVGACards			svgaCard = SVGA_S3Trio;
 constexpr MachineType		machine = MCH_VGA;
+constexpr S3Card				s3Card = S3_Trio64V;
 #endif
 #else
 extern SVGACards			svgaCard;
 extern MachineType			machine;
+extern S3Card				s3Card;
 #endif
 extern ATICard				atiCard;
-extern S3Card				s3Card;
 extern HerculesCard			hercCard;
 extern bool             SDLNetInited, uselfn;
 extern bool				mono_cga;

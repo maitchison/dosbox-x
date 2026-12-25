@@ -1331,8 +1331,8 @@ void DOSBOX_RealInit() {
     else E_Exit("DOSBOX-X:Unknown machine type %s",mtype.c_str());
 
 #ifdef FURY_LITE
-    if (machine != MCH_VGA || svgaCard != SVGA_S3Trio || want_fm_towns)
-        E_Exit("lite build: machine=%s is not in it, only the S3 VGA cards are",mtype.c_str());
+    if (machine != MCH_VGA || svgaCard != SVGA_S3Trio || s3Card != S3_Trio64V || want_fm_towns)
+        E_Exit("lite build: machine=%s is not in it, only svga_s3trio64v+ is",mtype.c_str());
 #endif
 
     dos.set_jdosv_enabled = dos.set_kdosv_enabled = dos.set_pdosv_enabled = dos.set_tdosv_enabled = dos.set_j3100_enabled = j3100_start = false;
@@ -2363,6 +2363,7 @@ void DOSBOX_SetupConfigSections(void) {
     Pstring->Set_values(bright);
 
     secprop=control->AddSection_prop("pc98",&Null_Init);
+#ifndef FURY_LITE // settings of hardware that is not in it: pc98
 	Pbool = secprop->Add_bool("pc-98 BIOS copyright string",Property::Changeable::WhenIdle,false);
     Pbool->Set_help("If set, the PC-98 BIOS copyright string is placed at E800:0000. Enable this for software that detects PC-98 vs Epson.");
     Pbool->SetBasic(true);
@@ -2519,8 +2520,10 @@ void DOSBOX_SetupConfigSections(void) {
     Pbool->Set_help("If PC-98 mode and INT 33h emulation is enabled, the graphics layer will be automatically enabled\n"
                     "at driver startup AND when INT 33h AX=0 is called. This is NEC MOUSE.COM behavior and default\n"
                     "enabled. To emulate other drivers like QMOUSE that do not follow this behavior, set to false.");
+#endif
 
     secprop=control->AddSection_prop("dosv",&Null_Init,true);
+#ifndef FURY_LITE // settings of hardware that is not in it: dosv
 
     Pstring = secprop->Add_string("dosv",Property::Changeable::OnlyAtStart,"off");
     Pstring->Set_values(dosv_settings);
@@ -2629,6 +2632,7 @@ void DOSBOX_SetupConfigSections(void) {
 
     Pstring = secprop->Add_path("j3100textcolor",Property::Changeable::OnlyAtStart,"");
     Pstring->Set_help("Specifies the text color in J-3100 mode. If not specified, the colors will be those of the display type corresponding to the model specified in j3100type.");
+#endif
 
     secprop=control->AddSection_prop("video",&Null_Init);
 
@@ -3283,6 +3287,7 @@ void DOSBOX_SetupConfigSections(void) {
     Pstring->SetBasic(true);
 
     secprop=control->AddSection_prop("ttf",&Null_Init,true);
+#ifndef FURY_LITE // settings of hardware that is not in it: ttf, voodoo
 
 	Pstring = secprop->Add_string("font", Property::Changeable::Always, "");
     Pstring->Set_help("Specifies a TrueType font to use for the TTF output. If not specified, the built-in TrueType font will be used.\n"
@@ -3448,6 +3453,7 @@ void DOSBOX_SetupConfigSections(void) {
 	Pbool = secprop->Add_bool("splash",Property::Changeable::WhenIdle,true);
 	Pbool->Set_help("Show 3dfx splash screen for Glide emulation (Windows; requires 3dfxSpl2.dll).");
     Pbool->SetBasic(true);
+#endif
 
     secprop=control->AddSection_prop("mixer",&Null_Init);
     Pbool = secprop->Add_bool("nosound",Property::Changeable::OnlyAtStart,false);
@@ -3480,6 +3486,7 @@ void DOSBOX_SetupConfigSections(void) {
     Pint->SetBasic(true);
 
     secprop=control->AddSection_prop("midi",&Null_Init,true);//done
+#ifndef FURY_LITE // settings of hardware that is not in it: midi
 
     Pbool = secprop->Add_bool("roland gs sysex",Property::Changeable::OnlyAtStart,true);
     Pbool->Set_help("Listen for and handle some Roland GS System Exclusive messages, such as GS Reset and Master Volume.\n"
@@ -3725,6 +3732,7 @@ void DOSBOX_SetupConfigSections(void) {
 	Pint = secprop->Add_int("fluid.chorus.type",Property::Changeable::WhenIdle,0);
 	Pint->Set_values(fluidchorustypes);
 	Pint->Set_help("Fluidsynth chorus type. 0 is sine wave, 1 is triangle wave.");
+#endif
 #endif
 
     secprop=control->AddSection_prop("sblaster",&Null_Init,true);
@@ -3981,6 +3989,7 @@ void DOSBOX_SetupConfigSections(void) {
             "This is a hack for the Electromotive Force 'Internal Damage' demo which apparently\n"
             "relies on this behavior for Sound Blaster output and should be enabled for accuracy in emulation.");
 
+#ifndef FURY_LITE // settings of hardware that is not in it: gus, innova, imfc
     secprop=control->AddSection_prop("gus",&Null_Init,true); //done
     Pbool = secprop->Add_bool("gus",Property::Changeable::WhenIdle,false);
     Pbool->Set_help("Enable the Gravis Ultrasound emulation.");
@@ -4138,6 +4147,7 @@ void DOSBOX_SetupConfigSections(void) {
         "Filter for the IBM Music Feature Card output:\n"
         "  on:        Filter the output (default).\n"
         "  off:       Don't filter the output.");
+#endif
 
     secprop = control->AddSection_prop("speaker",&Null_Init,true);//done
     Pbool = secprop->Add_bool("pcspeaker",Property::Changeable::WhenIdle,true);
@@ -4270,6 +4280,7 @@ void DOSBOX_SetupConfigSections(void) {
 		}
 	}
 	/*physical axes settings*/
+#ifndef FURY_LITE // settings of hardware that is not in it: mapper
 	secprop = control->AddSection_prop("mapper", &Null_Init, true);
 
 	const auto directions = 2;
@@ -4291,6 +4302,7 @@ void DOSBOX_SetupConfigSections(void) {
 			}
 		}
 	}
+#endif
 
 
     secprop=control->AddSection_prop("serial",&Null_Init,true);
@@ -4407,6 +4419,7 @@ void DOSBOX_SetupConfigSections(void) {
     Pstring->SetBasic(true);
 
     // parallel ports
+#ifndef FURY_LITE // settings of hardware that is not in it: parallel, printer
     secprop=control->AddSection_prop("parallel",&Null_Init,true);
 #if C_PRINTER
     Pstring = secprop->Add_string("parallel1",Property::Changeable::WhenIdle,"printer");
@@ -4554,6 +4567,7 @@ void DOSBOX_SetupConfigSections(void) {
     Pint = secprop->Add_int("timeout", Property::Changeable::WhenIdle, 0);
     Pint->Set_help("(in milliseconds) if nonzero: the time the page will be ejected automatically after when no more data arrives at the printer.");
     Pint->SetBasic(true);
+#endif
 
     /* All the DOS Related stuff, which will eventually start up in the shell */
     secprop=control->AddSection_prop("dos",&Null_Init,false);//done
@@ -5057,6 +5071,7 @@ void DOSBOX_SetupConfigSections(void) {
     Pbool->Set_help("Enable ipx over UDP/IP emulation.");
     Pbool->SetBasic(true);
 
+#ifndef FURY_LITE // settings of hardware that is not in it: ne2000, ethernet, pcap, ethernet, slirp, ide_names, fdc, primary
     secprop=control->AddSection_prop("ne2000",&Null_Init,true);
     Pbool = secprop->Add_bool("ne2000", Property::Changeable::WhenIdle, false);
     Pbool->Set_help("Enable NE2000 Ethernet emulation. Either pcap or slirp backend can be used, switchable via \"backend\" option.\n"
@@ -5318,6 +5333,7 @@ void DOSBOX_SetupConfigSections(void) {
         "  82072                        Intel 82072 chipset\n"
         "  nec_uPD765                   NEC uPD765 chipset\n"
         "  none                         No chipset (For PC/XT mode)");
+#endif
 
     /* 4DOS.INI options */
     secprop=control->AddSection_prop("4dos",&Null_Init,false);
