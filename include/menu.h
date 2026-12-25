@@ -102,7 +102,9 @@ void SetVal(const std::string & secname, const std::string & preval, const std::
 #define DOSBOXMENU_NSMENU   (2)     /* Mac OS X NSMenu / NSMenuItem resources */
 #define DOSBOXMENU_SDLDRAW  (3)     /* menus that WE draw on the SDL surface */
 
-#if C_FORCE_MENU_SDLDRAW /* Programmer/Dev wants to compile with SDL drawn menus even if host OS offers menus (shrug) Ok */
+#ifdef FURY_LITE
+# define DOSBOXMENU_TYPE    DOSBOXMENU_NULL
+#elif C_FORCE_MENU_SDLDRAW /* Programmer/Dev wants to compile with SDL drawn menus even if host OS offers menus (shrug) Ok */
 # define DOSBOXMENU_TYPE    DOSBOXMENU_SDLDRAW
 #elif defined(HX_DOS)
 # define DOSBOXMENU_TYPE    DOSBOXMENU_SDLDRAW
@@ -128,7 +130,9 @@ void GUI_Shortcut(int select);
 #define DOSBOXMENU_ACCELMARK_STR        "\x01"
 #define DOSBOXMENU_ACCELMARK_CHAR       '\x01'
 
-#ifndef MENU_DOSBOXMENU_H
+#ifdef FURY_LITE
+#include "lite-menu.h" /* fury: a menu that is not there */
+#elif !defined(MENU_DOSBOXMENU_H)
 #define MENU_DOSBOXMENU_H
 
 class DOSBoxMenu {

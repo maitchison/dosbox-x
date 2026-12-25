@@ -34,7 +34,14 @@ enum MapKeys {
 };
 
 typedef void (MAPPER_Handler)(bool pressed);
+#ifdef FURY_LITE
+/* fury: no key mapper and no menu, so nothing could run the handler */
+static inline void MAPPER_AddHandler(MAPPER_Handler*,MapKeys,Bitu,char const*,char const*,DOSBoxMenu::item **ret_menuitem=NULL) {
+    if (ret_menuitem != NULL) *ret_menuitem = &mainMenu.get_item("");
+}
+#else
 void MAPPER_AddHandler(MAPPER_Handler * handler,MapKeys key,Bitu mods,char const * const eventname,char const * const buttonname,DOSBoxMenu::item **ret_menuitem=NULL);
+#endif
 void MAPPER_Init(void);
 void MAPPER_StartUp();
 void MAPPER_Run(bool pressed);
