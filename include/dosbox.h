@@ -401,6 +401,19 @@ void writeString(std::ostream& stream, const std::string& data);
 void readString(std::istream& stream, std::string& data);
 
 
+#ifdef FURY_LITE
+/* fury: the page has no save states (js-dos keeps the drive's changed files), so the lite
+ * build registers nothing and the save and load code of every device is dropped. */
+class SerializeGlobalPOD
+{
+public:
+    SerializeGlobalPOD(const char*) {}
+    template <class T> void registerPOD(T&) {}
+protected:
+    virtual void getBytes(std::ostream&) {}
+    virtual void setBytes(std::istream&) {}
+};
+#else
 //Implementation of SaveState::Component for saving POD types only
 class SerializeGlobalPOD : public SaveState::Component
 {
@@ -454,6 +467,8 @@ private:
 
     std::vector<POD> podRef;
 };
+
+#endif
 
 //---------------- inline implementation -------------------------
 template <class T>
