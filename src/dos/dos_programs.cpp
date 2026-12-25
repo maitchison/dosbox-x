@@ -9448,14 +9448,6 @@ static void FLAGSAVE_ProgramStart(Program** make)
 }
 
 void Add_VFiles(bool usecp) {
-#ifdef FURY_LITE
-    /* fury: only what the bundles' autoexec needs; "date" is a shell command */
-    (void)usecp;
-    VFILE_Register("SYSTEM", nullptr, 0, "/");
-    PROGRAMS_MakeFile("MOUNT.COM",MOUNT_ProgramStart,"/SYSTEM/");
-    PROGRAMS_MakeFile("COMMAND.COM",SHELL_ProgramStart);
-    if (addipx) PROGRAMS_MakeFile("IPXNET.COM",IPXNET_ProgramStart,"/SYSTEM/");
-#else
     VFILE_Register("TEXTUTIL", nullptr, 0, "/");
     VFILE_Register("SYSTEM", nullptr, 0, "/");
     VFILE_Register("DEBUG", nullptr, 0, "/");
@@ -9674,7 +9666,6 @@ void Add_VFiles(bool usecp) {
 	VFILE_RegisterBuiltinFileBlob(bfb_EGA2_CPX, "/CPI/");
 	VFILE_RegisterBuiltinFileBlob(bfb_EGA_CPX, "/CPI/");
 #endif
-#endif /* FURY_LITE */
 }
 
 #if WIN32
