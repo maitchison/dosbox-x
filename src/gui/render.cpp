@@ -52,7 +52,11 @@
 #include <output/output_tools_xbrz.h>
 #include <output/output_opengl.h>
 
+#ifdef FURY_LITE
+static constexpr bool video_debug_overlay = false;
+#else
 extern bool video_debug_overlay;
+#endif
 
 Render_t                                render;
 int                                     eurAscii = -1;

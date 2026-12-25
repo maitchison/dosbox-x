@@ -569,20 +569,24 @@ char * DOS_Drive::GetBaseDir(void) {
 // save state support
 void DOS_Drive::SaveState( std::ostream& stream )
 {
+#ifndef FURY_LITE
 	// - pure data
 	WRITE_POD( &nocachedir, nocachedir );
 	WRITE_POD( &readonly, readonly );
 	WRITE_POD( &curdir, curdir );
 	WRITE_POD( &info, info );
+#endif
 }
 
 void DOS_Drive::LoadState( std::istream& stream )
 {
+#ifndef FURY_LITE
 	// - pure data
 	READ_POD( &nocachedir, nocachedir );
 	READ_POD( &readonly, readonly );
 	READ_POD( &curdir, curdir );
 	READ_POD( &info, info );
+#endif
 }
 
 void DriveManager::SaveState( std::ostream& stream )

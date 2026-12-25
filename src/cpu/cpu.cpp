@@ -4327,37 +4327,45 @@ bool CPU::inited=false;
 //save state support
 void DescriptorTable::SaveState( std::ostream& stream )
 {
+#ifndef FURY_LITE
 	WRITE_POD( &table_base, table_base );
 	WRITE_POD( &table_limit, table_limit );
+#endif
 }
  
  
 void DescriptorTable::LoadState( std::istream& stream )
 {
+#ifndef FURY_LITE
 	READ_POD( &table_base, table_base );
 	READ_POD( &table_limit, table_limit );
+#endif
 }
 
 
 void GDTDescriptorTable::SaveState(std::ostream& stream)
 {
+#ifndef FURY_LITE
 	this->DescriptorTable::SaveState(stream);
 
 
 	WRITE_POD( &ldt_base, ldt_base );
 	WRITE_POD( &ldt_limit, ldt_limit );
 	WRITE_POD( &ldt_value, ldt_value );
+#endif
 }
 
 
 void GDTDescriptorTable::LoadState(std::istream& stream)
 {
+#ifndef FURY_LITE
 	this->DescriptorTable::LoadState(stream);
 
 
 	READ_POD( &ldt_base, ldt_base );
 	READ_POD( &ldt_limit, ldt_limit );
 	READ_POD( &ldt_value, ldt_value );
+#endif
 }
 
 

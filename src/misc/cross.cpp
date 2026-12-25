@@ -57,6 +57,15 @@ bool isKanji1_gbk(uint8_t chr), CodePageHostToGuestUTF16(char *d/*CROSS_LEN*/,co
 
 int resolveopt = 1;
 void autoExpandEnvironmentVariables(std::string & text, bool dosvar) {
+#ifdef FURY_LITE // ${NAME}, without std::regex
+    (void)dosvar;
+    for (size_t from; (from = text.find("${")) != std::string::npos;) {
+        size_t to = text.find('}', from);
+        if (to == std::string::npos || to == from + 2) return;
+        const char* s = getenv(text.substr(from + 2, to - from - 2).c_str());
+        text.replace(from, to + 1 - from, s == NULL ? "" : s);
+    }
+#else
     static std::regex env(dosvar?"\\%([^%]+)%":"\\$\\{([^}]+)\\}");
     std::smatch match;
     while (std::regex_search(text, match, env)) {
@@ -64,6 +73,7 @@ void autoExpandEnvironmentVariables(std::string & text, bool dosvar) {
         const std::string var(s == NULL ? "" : s);
         text.replace(static_cast<size_t>(match.position(0)), static_cast<size_t>(match.length(0)), var);
     }
+#endif
 }
 
 // Resolve environment variables (%VAR% [DOS/Windows] or ${VAR} [Linux/macOS]), and tilde (~) in Linux/macOS

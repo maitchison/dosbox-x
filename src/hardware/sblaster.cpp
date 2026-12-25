@@ -4276,6 +4276,15 @@ ASP>
 
         if (sb.emit_blaster_var) {
             // Create set blaster line
+#ifdef FURY_LITE // no MPU-401, so no P
+            char line[80];
+            int n = snprintf(line, sizeof(line), "@SET BLASTER=A%3x", (unsigned int)sb.hw.base);
+            if (sb.hw.irq != 0xFF) n += snprintf(line + n, sizeof(line) - n, " I%u", (unsigned int)sb.hw.irq);
+            if (sb.hw.dma8 != 0xFF) n += snprintf(line + n, sizeof(line) - n, " D%u", (unsigned int)sb.hw.dma8);
+            if (sb.type==SBT_16 && sb.hw.dma16 != 0xFF) n += snprintf(line + n, sizeof(line) - n, " H%u", (unsigned int)sb.hw.dma16);
+            snprintf(line + n, sizeof(line) - n, " T%u", static_cast<unsigned int>(sb.type));
+            autoexecline.Install(line);
+#else
             ostringstream temp;
             if (IS_PC98_ARCH)
                 temp << "@SET BLASTER=A" << setw(2) << hex << sb.hw.base;
@@ -4298,6 +4307,7 @@ ASP>
             temp << " T" << static_cast<unsigned int>(sb.type) << ends;
 
             autoexecline.Install(temp.str());
+#endif
         }
     }
 

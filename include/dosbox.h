@@ -176,11 +176,18 @@ enum ATICard {
 typedef Bitu				(LoopHandler)(void);
 
 extern Config*				control;
+#ifdef FURY_LITE // DOSBOX_RealInit takes no other machine, so the code for others goes at compile time
+#ifndef LITE_MACHINE_VARIABLES
+constexpr SVGACards			svgaCard = SVGA_S3Trio;
+constexpr MachineType		machine = MCH_VGA;
+#endif
+#else
 extern SVGACards			svgaCard;
+extern MachineType			machine;
+#endif
 extern ATICard				atiCard;
 extern S3Card				s3Card;
 extern HerculesCard			hercCard;
-extern MachineType			machine;
 extern bool             SDLNetInited, uselfn;
 extern bool				mono_cga;
 extern bool				DEPRECATED mainline_compatible_mapping;
@@ -509,6 +516,10 @@ void readString(std::istream& stream, std::string& data)
     stream.read(&data[0], stringSize * sizeof(std::string::value_type));
 }
 #endif //SAVE_STATE_H_INCLUDED
+
+#ifdef FURY_LITE
+#include "lite-stream.h" // string and file streams without the C++ library's locales
+#endif
 
 #if defined (WIN32)
 int _wmkdir_p(const wchar_t *pathname);

@@ -257,7 +257,11 @@ bool pc98_monochrome_mode = false;
 
 extern bool pc98_40col_text;
 extern bool vga_3da_polled;
+#ifdef FURY_LITE
+static constexpr bool video_debug_overlay = false;
+#else
 extern bool video_debug_overlay;
+#endif
 extern bool vga_page_flip_occurred;
 extern bool egavga_per_scanline_hpel;
 extern bool vga_enable_hpel_effects;

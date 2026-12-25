@@ -2102,6 +2102,7 @@ void DOS_SetupFiles (void) {
 // save state support
 void DOS_File::SaveState( std::ostream& stream )
 {
+#ifndef FURY_LITE
 	uint32_t file_namelen, seek_pos;
 
 
@@ -2131,11 +2132,13 @@ void DOS_File::SaveState( std::ostream& stream )
 
 	// - reloc ptr
 	WRITE_POD( &seek_pos, seek_pos );
+#endif
 }
 
 
 void DOS_File::LoadState( std::istream& stream, bool pop )
 {
+#ifndef FURY_LITE
 	uint32_t file_namelen, seek_pos;
 	char *file_name;
 
@@ -2169,6 +2172,7 @@ void DOS_File::LoadState( std::istream& stream, bool pop )
 
 	if( open ) Seek( &seek_pos, DOS_SEEK_SET );
 	else Close();
+#endif
 }
 
 extern bool dos_kernel_disabled;

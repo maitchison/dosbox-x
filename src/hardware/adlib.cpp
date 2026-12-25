@@ -1587,6 +1587,7 @@ void OPL_ShutDown(Section* sec){
 // savestate support
 void Adlib::Module::SaveState( std::ostream& stream )
 {
+#ifndef FURY_LITE
 	// - pure data
 	WRITE_POD( &mode, mode );
 	WRITE_POD( &reg, reg );
@@ -1598,10 +1599,12 @@ void Adlib::Module::SaveState( std::ostream& stream )
 
 	WRITE_POD( &cache, cache );
 	WRITE_POD( &chip, chip );
+#endif
 }
 
 void Adlib::Module::LoadState( std::istream& stream )
 {
+#ifndef FURY_LITE
 	// - pure data
 	READ_POD( &mode, mode );
 	READ_POD( &reg, reg );
@@ -1613,6 +1616,7 @@ void Adlib::Module::LoadState( std::istream& stream )
 
 	READ_POD( &cache, cache );
 	READ_POD( &chip, chip );
+#endif
 }
 
 void POD_Save_Adlib(std::ostream& stream)

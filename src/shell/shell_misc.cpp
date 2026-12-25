@@ -1418,10 +1418,28 @@ void DOS_Shell::ProcessCmdLineEnvVarStitution(char *line) {
     // Begin the process of shell variable substitutions using regular expressions
     // Variable names must start with non-digits. Space and special symbols like _ and ~ are apparently valid too (MS-DOS 7/Windows 9x).
 	constexpr char surrogate_percent = 8;
+#ifndef FURY_LITE
 	const static std::regex re("\\%([^%0-9][^%]*)?%");
+#endif
 	bool isfor = !strncasecmp(ltrim(line),"FOR ",4);
 	char *p = isfor?strchr(line, '%'):NULL;
 	std::string text = p?p+1:line;
+#ifdef FURY_LITE // the same expression, without std::regex: the first %% or %name%, name not starting with a digit
+	struct { size_t at, len; } match;
+	const auto search = [&]() {
+		for (size_t i = text.find('%'); i != std::string::npos && i + 1 < text.size(); i = text.find('%', i + 1)) {
+			if (text[i + 1] >= '0' && text[i + 1] <= '9') continue;
+			const size_t to = text.find('%', i + 1);
+			if (to == std::string::npos) return false;
+			match.at = i; match.len = to + 1 - i;
+			return true;
+		}
+		return false;
+	};
+	while (search()) {
+		const size_t percent_pos = match.at, percent_len = match.len;
+		std::string variable_name = text.substr(percent_pos + 1, percent_len - 2);
+#else
 	std::smatch match;
 	/* Iterate over potential %var1%, %var2%, etc matches found in the text string */
 	while (std::regex_search(text, match, re)) {
@@ -1429,6 +1447,7 @@ void DOS_Shell::ProcessCmdLineEnvVarStitution(char *line) {
 		const auto percent_pos = static_cast<size_t>(match.position(0));
 		const auto percent_len = static_cast<size_t>(match.length(0));
 		std::string variable_name = match[1].str();
+#endif
 		if (variable_name.empty()) {
 			/* Replace %% with the character "surrogate_percent", then (eventually) % */
 			text.replace(percent_pos, percent_len, std::string(1, surrogate_percent));

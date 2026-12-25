@@ -207,6 +207,20 @@ void Value::set_string(string const & in) {
     _string->assign(in);
 }
 
+#ifdef FURY_LITE
+string Value::ToString() const {
+    char buf[64] = "";
+    switch(type) {
+        case V_HEX:    snprintf(buf, sizeof(buf), "%x", (unsigned int)_hex); break;
+        case V_INT:    snprintf(buf, sizeof(buf), "%d", (int)_int); break;
+        case V_BOOL:   return _bool ? "true" : "false";
+        case V_STRING: return *_string;
+        case V_DOUBLE: snprintf(buf, sizeof(buf), "%.2f", _double); break;
+        default:       E_Exit("ToString messed up ?");
+    }
+    return buf;
+}
+#else
 string Value::ToString() const {
     ostringstream oss;
     switch(type) {
@@ -235,6 +249,7 @@ string Value::ToString() const {
     }
     return oss.str();
 }
+#endif
 
 bool Property::CheckValue(Value const& in, bool warn) {
     if (suggested_values.empty()) return true;
@@ -808,6 +823,9 @@ string Section_line::GetPropValue(string const& /* _property*/) const {
 }
 
 #define HELPLINE_SIZE 256
+#ifdef FURY_LITE // no CONFIG program, and no configuration file is written
+bool Config::PrintConfig(char const * const,int,bool) const { return false; }
+#else
 bool Config::PrintConfig(char const * const configfilename,int everything,bool norem) const {
     char temp[50];
     char helpline[HELPLINE_SIZE] = { 0 };
@@ -974,6 +992,7 @@ bool Config::PrintConfig(char const * const configfilename,int everything,bool n
     fclose(outfile);
     return true;
 }
+#endif
 
 
 Section_prop* Config::AddSection_prop(char const * const _name,void (*_initfunction)(Section*),bool canchange) {

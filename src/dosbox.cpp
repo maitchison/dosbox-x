@@ -44,6 +44,9 @@
  *      up the code? The less spurious memory leaks, the easier it is to identify
  *      actual leaks among the noise and to patch them up. Thus, "valgrind hunting" --J.C. */
 
+#ifdef FURY_LITE // the two that machine= is read into, before the check that they are what dosbox.h says
+#define LITE_MACHINE_VARIABLES
+#endif
 #include <assert.h>
 #include <stdlib.h>
 #include <stdarg.h>
@@ -275,9 +278,14 @@ ClockDomain         clockdom_ISA_OSC(NTSC_COLOR_SUBCARRIER_NUM*4,NTSC_COLOR_SUBC
 ClockDomain         clockdom_ISA_BCLK(25000000,3);      /* MASTER 25000000Hz / 3 = 8.333333MHz */
 
 Config*             control;
+#ifdef FURY_LITE
+static MachineType  machine;
+static SVGACards    svgaCard;
+#else
 MachineType         machine;
-bool                PS1AudioCard;       // Perhaps have PS1 as a machine type...?
 SVGACards           svgaCard;
+#endif
+bool                PS1AudioCard;       // Perhaps have PS1 as a machine type...?
 S3Card              s3Card;
 ATICard             atiCard;
 HerculesCard        hercCard;

@@ -479,7 +479,7 @@ private:
 				}
 			CloseClipboard();
 			}
-#elif defined(C_SDL2) || defined(MACOSX)
+#elif (defined(C_SDL2) || defined(MACOSX)) && !defined(FURY_LITE)
             std::ifstream in(tmpAscii);
             std::string contents((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
             std::string result="";

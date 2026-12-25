@@ -1531,6 +1531,7 @@ void Handler::Init( Bitu rate ) {
 // save state support
 void Handler::SaveState( std::ostream& stream )
 {
+#ifndef FURY_LITE
 	const char pod_name[32] = "DBOPL";
 
 	if( stream.fail() ) return;
@@ -1602,10 +1603,12 @@ void Handler::SaveState( std::ostream& stream )
 	WRITE_POD( &volhandler_idx, volhandler_idx );
 	WRITE_POD( &wavebase_idx, wavebase_idx );
 	WRITE_POD( &synthhandler_idx, synthhandler_idx );
+#endif
 }
 
 void Handler::LoadState( std::istream& stream )
 {
+#ifndef FURY_LITE
 	char pod_name[32] = {0};
 
 	if( stream.fail() ) return;
@@ -1678,5 +1681,6 @@ void Handler::LoadState( std::istream& stream )
 			case 0x09: chip.chan[lcv1].synthHandler = &Channel::BlockTemplate< sm2Percussion >; break;
 		}
 	}
+#endif
 }
  }		//Namespace DBOPL
