@@ -201,6 +201,17 @@ void DOSBOX_ResetTickLoop();
 void					DOSBOX_SetNormalLoop();
 
 /* machine tests for use with if() statements */
+#ifdef FURY_LITE
+/* fury: the lite build has one machine, a VGA PC, so that the code for the others is
+ * dropped by the compiler. DOSBOX_RealInit refuses any other machine= setting. */
+#define IS_TANDY_ARCH			false
+#define IS_EGAVGA_ARCH			true
+#define IS_JEGA_ARCH			false
+#define IS_EGA_ARCH			false
+#define IS_VGA_ARCH			true
+#define IS_PC98_ARCH			false
+#define IS_FM_TOWNS			false
+#else
 #define IS_TANDY_ARCH			((machine==MCH_TANDY) || (machine==MCH_PCJR))
 #define IS_EGAVGA_ARCH			((machine==MCH_EGA) || (machine==MCH_VGA))
 #define IS_JEGA_ARCH            (machine==MCH_EGA && jp_ega)
@@ -209,6 +220,7 @@ void					DOSBOX_SetNormalLoop();
 #define IS_PC98_ARCH            (machine==MCH_PC98)
 
 #define IS_FM_TOWNS             (machine==MCH_FM_TOWNS)
+#endif
 
 /* machine tests for use with switch() statements */
 #define TANDY_ARCH_CASE			MCH_TANDY: case MCH_PCJR

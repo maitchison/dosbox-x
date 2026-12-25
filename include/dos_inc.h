@@ -82,6 +82,16 @@ struct CommandTail{
 
 extern bool dos_kernel_disabled;
 
+#ifdef FURY_LITE /* fury: no DOS/V and no East Asian code pages in the lite build */
+#define IS_DOS_JAPANESE false
+#define IS_DOS_CJK false
+#define IS_DOSV false
+#define IS_JDOSV false
+#define IS_KDOSV false
+#define IS_PDOSV false
+#define IS_TDOSV false
+#define IS_J3100 false
+#else
 #define IS_DOS_JAPANESE (!dos_kernel_disabled && mem_readb(Real2Phys(dos.tables.dbcs) + 0x02) == 0x81 && mem_readb(Real2Phys(dos.tables.dbcs) + 0x03) == 0x9F)
 #define IS_DOS_CJK (!dos_kernel_disabled && ((mem_readb(Real2Phys(dos.tables.dbcs) + 0x02) == 0x81 || mem_readb(Real2Phys(dos.tables.dbcs) + 0x02) == 0xA1) && (mem_readb(Real2Phys(dos.tables.dbcs) + 0x03) == 0x9F || mem_readb(Real2Phys(dos.tables.dbcs) + 0x03) == 0xFE)))
 #define IS_DOSV (dos.set_jdosv_enabled || dos.set_kdosv_enabled || dos.set_pdosv_enabled || dos.set_tdosv_enabled)
@@ -90,6 +100,7 @@ extern bool dos_kernel_disabled;
 #define IS_PDOSV (dos.set_pdosv_enabled)
 #define IS_TDOSV (dos.set_tdosv_enabled)
 #define IS_J3100 (dos.set_j3100_enabled)
+#endif
 
 #define	EXT_DEVICE_BIT				0x0200
 

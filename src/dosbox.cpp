@@ -1322,6 +1322,11 @@ void DOSBOX_RealInit() {
 
     else E_Exit("DOSBOX-X:Unknown machine type %s",mtype.c_str());
 
+#ifdef FURY_LITE
+    if (machine != MCH_VGA || svgaCard != SVGA_S3Trio || want_fm_towns)
+        E_Exit("lite build: machine=%s is not in it, only the S3 VGA cards are",mtype.c_str());
+#endif
+
     dos.set_jdosv_enabled = dos.set_kdosv_enabled = dos.set_pdosv_enabled = dos.set_tdosv_enabled = dos.set_j3100_enabled = j3100_start = false;
     Section_prop *dosv_section = static_cast<Section_prop *>(control->GetSection("dosv"));
     const char *dosvstr = dosv_section->Get_string("dosv");
