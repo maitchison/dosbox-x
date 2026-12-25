@@ -964,6 +964,9 @@ enum COUNTRYNO {
 	Uzbekistan = 998,
 };
 
+#ifdef FURY_LITE // lite/lite-text.cpp: "us" alone, once
+extern const std::map<std::string, int> country_code_map;
+#else
 const std::map<std::string, int> country_code_map {
 	// reference: https://gitlab.com/FreeDOS/base/keyb_lay/-/blob/master/DOC/KEYB/LAYOUTS/LAYOUTS.TXT
 	{"ar462",  COUNTRYNO::Arabic         },
@@ -1087,6 +1090,7 @@ const std::map<std::string, int> country_code_map {
 	{"yc450",  COUNTRYNO::Serbia         }, // No-deadkey
 	{"yu",     COUNTRYNO::Yugoslavia     },
 };
+#endif
 
 void DOS_FlushSTDIN(void);
 

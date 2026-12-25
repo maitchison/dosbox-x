@@ -247,6 +247,7 @@ bool Property::CheckValue(Value const& in, bool warn) {
     return false;
 }
 
+#ifndef FURY_LITE
 /* There are too many reasons I can think of to have similar property names per section
  * without tying them together by name. Sticking them in MSG_Add as CONFIG_ + propname
  * for help strings is just plain dumb. But... in the event that is still useful, I at
@@ -272,6 +273,7 @@ char const* Property::Get_help() {
 
     return help_string.c_str();
 }
+#endif
 
 void Property::SetBasic(bool basic) {
     is_basic = basic;

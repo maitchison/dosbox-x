@@ -60,6 +60,10 @@
 #endif
 
 #include "cp437_uni.h"
+#ifdef FURY_LITE // code page 437 alone
+void makestdcp950table() {}
+void makeseacp951table() {}
+#else
 #include "cp737_uni.h"
 #include "cp775_uni.h"
 #include "cp808_uni.h"
@@ -98,6 +102,7 @@
 #include "cp1257_uni.h"
 #include "cp1258_uni.h"
 #include "cp3021_uni.h"
+#endif
 
 #if defined (WIN32)
 #include <Shellapi.h>

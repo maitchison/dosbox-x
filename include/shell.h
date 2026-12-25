@@ -43,6 +43,9 @@ class DOS_Shell;
  * by "external" programs. (config) */
 extern DOS_Shell * first_shell;
 
+#ifdef FURY_LITE // lite/lite-text.cpp: 437 alone, once
+extern const std::map<int, std::string> langcp_map;
+#else
 const std::map<int, std::string> langcp_map {
 	{437, "en_US"},
 	//{850, "de_DE"},
@@ -58,6 +61,7 @@ const std::map<int, std::string> langcp_map {
 	{950, "zh_TW"},
 	{951, "zh_TW"},
 };
+#endif
 
 class BatchFile {
 public:

@@ -108,8 +108,13 @@ public:
 
 	Property(std::string const& _propname, Changeable::Value when):propname(_propname),change(when) {}
 	void Set_values(const char * const * in);
+#ifdef FURY_LITE // no help texts: a template, so that a literal never becomes a std::string
+	template <class T> void Set_help(T const&) {}
+	char const* Get_help() { return ""; }
+#else
 	void Set_help(std::string const& in);
 	char const* Get_help();
+#endif
 	void SetBasic(bool basic);
 	virtual	bool SetValue(std::string const& str)=0;
 	Value const& GetValue() const { return value;}

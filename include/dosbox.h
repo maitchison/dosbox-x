@@ -191,7 +191,11 @@ extern bool				sse2_available;
 extern bool				avx2_available;
 #endif
 
+#ifdef FURY_LITE // the messages that are kept are a table in lite/lite-text.cpp
+inline void             MSG_Add(const char*,const char*) {}
+#else
 void                    MSG_Add(const char*,const char*);      // Add messages to the internal languagefile
+#endif
 const char*             MSG_Get(char const *);                 // Get messages from the internal languagefile
 std::string             formatString(const char* format, ...); // Generates a formatted string using a format specifier and variable arguments.
 
